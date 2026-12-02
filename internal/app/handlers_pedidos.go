@@ -21,10 +21,25 @@ func (a *App) hoje() time.Time {
 
 func (a *App) home(e *core.RequestEvent) error {
 	a.fecharVencidos()
+	// filtro da tela inicial: ?ver=fechado | quitado (padrão: aberto)
+	ver := e.Request.URL.Query().Get("ver")
+	if ver != StatusFechado && ver != StatusQuitado {
+		ver = StatusAberto
+	}
+	contagem := map[string]int{}
+	var linhas []struct {
+		Status string `db:"status"`
+		N      int    `db:"n"`
+	}
+	_ = a.pb.DB().NewQuery("SELECT status, COUNT(*) AS n FROM pedidos GROUP BY status").All(&linhas)
+	for _, l := range linhas {
+		contagem[l.Status] = l.N
+	}
 	return a.render(e, "home.html", "Pedidos", "pedidos", map[string]any{
 		"HoraPadrao": a.horaPadrao(),
-		"Abertos":    a.listarPedidos("p.status = 'aberto'", 20),
-		"Historico":  a.listarPedidos("p.status = 'fechado'", 30),
+		"Ver":        ver,
+		"Contagem":   contagem,
+		"Pedidos":    a.listarPedidos("p.status = '"+ver+"'", 60),
 		"Hoje":       a.hoje().Format("2006-01-02"),
 	})
 }
@@ -52,7 +67,7 @@ func (a *App) criarPedido(e *core.RequestEvent) error {
 	r := core.NewRecord(col)
 	// meio-dia UTC: a data não "pula" de dia por causa de fuso
 	r.Set("data", dia.Add(12*time.Hour))
-	r.Set("status", "aberto")
+	r.Set("status", StatusAberto)
 	r.Set("pagador", e.Request.FormValue("pagador"))
 	r.Set("nome", novoCodigoPedido(a.pb))
 	r.Set("criado_por", a.atualId(e))
@@ -297,9 +312,15 @@ func (a *App) definirPagador(e *core.RequestEvent) error {
 	if err != nil {
 		return erroHtmx(e, "Pedido não encontrado.")
 	}
+	if rec.GetString("status") == StatusQuitado {
+		return erroHtmx(e, "Esse pedido já está pago por todos.")
+	}
 	rec.Set("pagador", e.Request.FormValue("pagador"))
 	if err := a.pb.Save(rec); err != nil {
 		return erroHtmx(e, err.Error())
+	}
+	if a.atualizarQuitacao(id) {
+		e.Response.Header().Set("HX-Refresh", "true")
 	}
 	return a.renderCorpo(e, id)
 }
@@ -310,7 +331,7 @@ func (a *App) alternarPago(e *core.RequestEvent) error {
 	if err != nil {
 		return erroHtmx(e, "Pedido não encontrado.")
 	}
-	if rec.GetString("status") != "fechado" {
+	if rec.GetString("status") == StatusAberto {
 		return erroHtmx(e, "O pagamento é feito depois que o pedido for fechado.")
 	}
 	// só a própria pessoa ou quem paga a Dilda marcam o pagamento
@@ -330,6 +351,10 @@ func (a *App) alternarPago(e *core.RequestEvent) error {
 	}
 	if err != nil {
 		return erroHtmx(e, err.Error())
+	}
+	if a.atualizarQuitacao(id) {
+		// mudou entre "aguardando pagamento" e "pago": recarrega para atualizar o cabeçalho
+		e.Response.Header().Set("HX-Refresh", "true")
 	}
 	return a.renderCorpo(e, id)
 }
@@ -361,15 +386,19 @@ func (a *App) alternarStatus(e *core.RequestEvent) error {
 	if c := rec.GetString("criado_por"); c != "" && c != a.atualId(e) {
 		return erro(e, "/pedidos/"+id, "Só quem abriu o pedido pode fechar ou reabrir.")
 	}
-	if rec.GetString("status") == "aberto" {
-		rec.Set("status", "fechado")
-	} else {
-		rec.Set("status", "aberto")
+	switch rec.GetString("status") {
+	case StatusAberto:
+		rec.Set("status", StatusFechado)
+	case StatusFechado:
+		rec.Set("status", StatusAberto)
 		rec.Set("fecha_em", "") // reaberto à mão: sem horário, senão fecharia de novo na hora
+	default:
+		return erro(e, "/pedidos/"+id, "Esse pedido já foi pago por todos e não pode ser reaberto.")
 	}
 	if err := a.pb.Save(rec); err != nil {
 		return erro(e, "/pedidos/"+id, err.Error())
 	}
+	a.atualizarQuitacao(id) // ao fechar, se ninguém deve nada já vira "quitado"
 	return e.Redirect(http.StatusSeeOther, "/pedidos/"+id)
 }
 
@@ -385,6 +414,15 @@ func (a *App) excluirPedido(e *core.RequestEvent) error {
 		return erro(e, "/pedidos/"+rec.Id, err.Error())
 	}
 	return ok(e, "/", "Pedido excluído.")
+}
+
+// sino da barra do topo: contador (atualizado a cada 30 s) e lista (ao abrir)
+func (a *App) fragNotifContagem(e *core.RequestEvent) error {
+	return a.partial(e, "notif-badge", a.pendencias(a.atualId(e)).Qtd())
+}
+
+func (a *App) fragNotificacoes(e *core.RequestEvent) error {
+	return a.partial(e, "notif-lista", a.pendencias(a.atualId(e)))
 }
 
 func (a *App) fragEmFalta(e *core.RequestEvent) error {

@@ -197,6 +197,7 @@ type PedidoView struct {
 	Data             time.Time
 	Pagador          *Pessoa
 	CriadoPor        string
+	AlguemPagou      bool
 	Timer            *Timer // horário em que fecha sozinho (nil = sem horário)
 	Grupos           []Grupo
 	TotalC, QtdItens int
@@ -209,7 +210,30 @@ type PedidoView struct {
 	PessoasPendentes int
 }
 
-func (p PedidoView) Aberto() bool { return p.Status == "aberto" }
+func (p PedidoView) Aberto() bool  { return p.Status == StatusAberto }
+func (p PedidoView) Quitado() bool { return p.Status == StatusQuitado }
+
+// MostrarResumo: o resumo para a loja só é útil até o pedido ser feito na Dilda,
+// ou seja, enquanto aberto e logo após fechar. Some quando alguém já pagou ou quando quitou.
+func (p PedidoView) MostrarResumo() bool {
+	if !p.VeTudo() || len(p.Resumo) == 0 {
+		return false
+	}
+	return p.Aberto() || (p.Status == StatusFechado && !p.AlguemPagou)
+}
+
+// StatusTexto é o que aparece no selo do pedido.
+func (p PedidoView) StatusTexto() string { return statusTexto(p.Status) }
+
+func statusTexto(s string) string {
+	switch s {
+	case StatusFechado:
+		return "aguardando pagamento"
+	case StatusQuitado:
+		return "pago"
+	}
+	return s
+}
 
 // VeTudo: quem paga a Dilda vê o pedido de todo mundo (é quem faz o pedido na loja).
 func (p PedidoView) VeTudo() bool { return p.Pagador != nil && p.Pagador.Id == p.AtualId }
@@ -256,6 +280,7 @@ func (h *App) pedidoView(id, atualId, paraId string) (*PedidoView, error) {
 	for _, pg := range pags {
 		pagos[pg.GetString("pessoa")] = true
 	}
+	pv.AlguemPagou = len(pags) > 0
 
 	grupoIdx := map[string]int{}
 	resumoIdx := map[string]int{}
@@ -319,18 +344,21 @@ func (h *App) pedidoView(id, atualId, paraId string) (*PedidoView, error) {
 }
 
 type PedidoLinha struct {
-	Id      string  `db:"id"`
-	Nome    string  `db:"nome"`
-	Data    string  `db:"data"`
-	Status  string  `db:"status"`
-	Obs     string  `db:"obs"`
-	Pagador string  `db:"pagador"`
-	Total   float64 `db:"total"`
-	Pessoas int     `db:"pessoas"`
-	Itens   int     `db:"itens"`
-	FechaEm string  `db:"fecha_em"`
-	Timer   *Timer  `db:"-"`
+	Id        string  `db:"id"`
+	Nome      string  `db:"nome"`
+	Data      string  `db:"data"`
+	Status    string  `db:"status"`
+	Obs       string  `db:"obs"`
+	Pagador   string  `db:"pagador"`
+	Total     float64 `db:"total"`
+	Pessoas   int     `db:"pessoas"`
+	Itens     int     `db:"itens"`
+	FechaEm   string  `db:"fecha_em"`
+	Pendentes int     `db:"pendentes"` // quantas pessoas ainda não pagaram
+	Timer     *Timer  `db:"-"`
 }
+
+func (l PedidoLinha) StatusTexto() string { return statusTexto(l.Status) }
 
 func (l PedidoLinha) TotalC() int { return formato.Centavos(l.Total) }
 func (l PedidoLinha) Dia() time.Time {
@@ -342,7 +370,9 @@ func (h *App) listarPedidos(where string, limite int) []PedidoLinha {
 	var rows []PedidoLinha
 	q := `SELECT p.id, p.nome, p.data, p.fecha_em, p.status, p.obs, COALESCE(pa.nome,'') AS pagador,
 		COALESCE(SUM(i.qtd * i.preco_unit),0) AS total,
-		COUNT(DISTINCT i.pessoa) AS pessoas, COALESCE(SUM(i.qtd),0) AS itens
+		COUNT(DISTINCT i.pessoa) AS pessoas, COALESCE(SUM(i.qtd),0) AS itens,
+		(SELECT COUNT(DISTINCT i2.pessoa) FROM itens i2 WHERE i2.pedido = p.id AND i2.pessoa != p.pagador
+			AND NOT EXISTS (SELECT 1 FROM pagamentos x WHERE x.pedido = p.id AND x.pessoa = i2.pessoa)) AS pendentes
 		FROM pedidos p
 		LEFT JOIN pessoas pa ON pa.id = p.pagador
 		LEFT JOIN itens i ON i.pedido = p.id

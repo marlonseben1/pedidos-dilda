@@ -1,0 +1,31 @@
+{{define "notif-badge"}}<span id="notif-badge" class="notif-badge {{if not .}}zero{{end}}" hx-get="/fragmentos/notificacoes/contagem" hx-trigger="every 30s" hx-swap="outerHTML">{{.}}</span>{{end}}
+
+{{define "notif-lista"}}
+<div class="notif-cab"><b>Notificações</b></div>
+{{if .Vazio}}
+<p class="notif-vazio">Nenhuma pendência 🎉</p>
+{{else}}
+<ul class="notif-lista">
+  {{range .Devo}}
+  <li><a href="/pedidos/{{.PedidoId}}" class="notif-item devo">
+    <span class="notif-ico">💸</span>
+    <span class="notif-txt">
+      <span class="notif-titulo">Você deve a <b>{{.Pagador}}</b></span>
+      <small>Pedido <span class="codigo">#{{.Codigo}}</span> · {{dataBR .Dia}}</small>
+    </span>
+    <b class="notif-valor">{{brl .ValorC}}</b>
+  </a></li>
+  {{end}}
+  {{range .AReceber}}
+  <li><a href="/pedidos/{{.PedidoId}}" class="notif-item receber">
+    <span class="notif-ico">💰</span>
+    <span class="notif-txt">
+      <span class="notif-titulo"><b>{{.Devedor}}</b> te deve</span>
+      <small>Pedido <span class="codigo">#{{.Codigo}}</span> · {{dataBR .Dia}}</small>
+    </span>
+    <b class="notif-valor">{{brl .ValorC}}</b>
+  </a></li>
+  {{end}}
+</ul>
+{{end}}
+{{end}}

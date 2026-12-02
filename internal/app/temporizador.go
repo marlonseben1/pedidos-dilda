@@ -19,10 +19,12 @@ func (a *App) fecharVencidos() {
 		return
 	}
 	for _, r := range recs {
-		r.Set("status", "fechado")
+		r.Set("status", StatusFechado)
 		if err := a.pb.Save(r); err != nil {
 			log.Println("fechar pedido", r.Id, err)
+			continue
 		}
+		a.atualizarQuitacao(r.Id)
 	}
 }
 

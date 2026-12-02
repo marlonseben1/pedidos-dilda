@@ -77,3 +77,13 @@ function atualizarTimers() {
 }
 setInterval(atualizarTimers, 1000);
 document.addEventListener("DOMContentLoaded", atualizarTimers);
+
+// Fecha o painel de notificações ao clicar fora dele ou apertar Esc.
+document.addEventListener("click", (ev) => {
+  const n = document.getElementById("notif");
+  if (n && n.open && !n.contains(ev.target)) n.open = false;
+});
+document.addEventListener("keydown", (ev) => {
+  const n = document.getElementById("notif");
+  if (ev.key === "Escape" && n && n.open) n.open = false;
+});

@@ -6,44 +6,37 @@
   <div class="acoes"><button type="button" class="btn" onclick="abrirModal('novo-pedido')">+ Novo pedido</button></div>
 </div>
 
-<section>
-  <h2>Abertos</h2>
-  <div class="grade-pedidos">
-    {{range .Dados.Abertos}}
-    <a class="card pedido-link" href="/pedidos/{{.Id}}">
-      <div>
-        <b>Pedido <span class="codigo">#{{.Nome}}</span></b>
-        <small class="data">{{diaSemana .Dia}}, {{dataBR .Dia}}</small>
-        {{with .Timer}}<small class="timer" data-fecha="{{.ISO}}">⏱ Fecha às {{.Hora}} · <span class="contagem"></span></small>{{end}}
-        <small>{{.Pessoas}} pessoa(s) · {{.Itens}} itens{{if .Pagador}} · paga: {{.Pagador}}{{end}}</small>
-        {{if .Obs}}<small>{{.Obs}}</small>{{end}}
-      </div>
-      <span class="valor">{{brl .TotalC}}</span>
-    </a>
-    {{else}}
-    <div class="card vazio-box">
-      <p>Nenhum pedido aberto.</p>
-      <button type="button" class="btn sec" onclick="abrirModal('novo-pedido')">Abrir um pedido</button>
-    </div>
-    {{end}}
-  </div>
-</section>
+{{$d := .Dados}}
+<nav class="abas" aria-label="Filtrar pedidos">
+  <a href="/" {{if eq $d.Ver "aberto"}}class="ativo" aria-current="page"{{end}}>Abertos <span class="n">{{index $d.Contagem "aberto"}}</span></a>
+  <a href="/?ver=fechado" {{if eq $d.Ver "fechado"}}class="ativo" aria-current="page"{{end}}>Fechados <span class="n">{{index $d.Contagem "fechado"}}</span></a>
+  <a href="/?ver=quitado" {{if eq $d.Ver "quitado"}}class="ativo" aria-current="page"{{end}}>Quitados <span class="n">{{index $d.Contagem "quitado"}}</span></a>
+</nav>
+{{if eq $d.Ver "fechado"}}<p class="sub abas-dica">Sem itens novos, aguardando o pagamento de alguém.</p>{{end}}
+{{if eq $d.Ver "quitado"}}<p class="sub abas-dica">Todo mundo já pagou quem pagou a Dilda.</p>{{end}}
 
-{{with .Dados.Historico}}
-<section>
-  <h2>Fechados</h2>
-  <div class="card tabela-wrap">
-    <table>
-      <thead><tr><th>Pedido</th><th>Data</th><th>Quem pagou a Dilda</th><th class="num">Pessoas</th><th class="num">Total</th></tr></thead>
-      <tbody>
-      {{range .}}
-        <tr><td><a href="/pedidos/{{.Id}}" class="codigo">#{{.Nome}}</a></td><td class="data">{{diaSemana .Dia}}, {{dataBR .Dia}}</td><td>{{.Pagador}}</td><td class="num">{{.Pessoas}}</td><td class="num">{{brl .TotalC}}</td></tr>
-      {{end}}
-      </tbody>
-    </table>
+<div class="grade-pedidos">
+  {{range $d.Pedidos}}
+  <a class="card pedido-link" href="/pedidos/{{.Id}}">
+    <div>
+      <b>Pedido <span class="codigo">#{{.Nome}}</span></b>
+      <small class="data">{{diaSemana .Dia}}, {{dataBR .Dia}}</small>
+      {{if eq .Status "aberto"}}{{with .Timer}}<small class="timer" data-fecha="{{.ISO}}">⏱ Fecha às {{.Hora}} · <span class="contagem"></span></small>{{end}}{{end}}
+      <small>{{.Pessoas}} pessoa(s) · {{.Itens}} itens{{if .Pagador}} · paga: {{.Pagador}}{{end}}</small>
+      {{if eq .Status "fechado"}}<small class="falta-pagar">{{if .Pagador}}{{.Pendentes}} {{if eq .Pendentes 1}}pessoa ainda não pagou{{else}}pessoas ainda não pagaram{{end}}{{else}}falta definir quem pagou a Dilda{{end}}</small>{{end}}
+    </div>
+    <span class="valor">{{brl .TotalC}}</span>
+  </a>
+  {{else}}
+  <div class="card vazio-box">
+    {{if eq $d.Ver "aberto"}}
+    <p>Nenhum pedido aberto.</p>
+    <button type="button" class="btn sec" onclick="abrirModal('novo-pedido')">Abrir um pedido</button>
+    {{else if eq $d.Ver "fechado"}}<p>Nenhum pedido aguardando pagamento.</p>
+    {{else}}<p>Nenhum pedido quitado ainda.</p>{{end}}
   </div>
-</section>
-{{end}}
+  {{end}}
+</div>
 
 <dialog id="novo-pedido" class="modal" onclick="if (event.target === this) this.close()">
   <form method="post" action="/pedidos" class="form">

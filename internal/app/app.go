@@ -82,6 +82,8 @@ func (a *App) rotas(se *core.ServeEvent) {
 	g.POST("/itens/{id}/qtd", a.alterarQtd)
 
 	g.GET("/fragmentos/em-falta", a.fragEmFalta)
+	g.GET("/fragmentos/notificacoes", a.fragNotificacoes)
+	g.GET("/fragmentos/notificacoes/contagem", a.fragNotifContagem)
 
 	g.GET("/produtos", a.listarProdutos)
 	g.POST("/produtos", a.criarProduto)

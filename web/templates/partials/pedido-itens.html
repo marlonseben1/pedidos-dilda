@@ -2,7 +2,8 @@
 <section id="itens">
   <div class="card resumo-topo">
     <div class="pagador">
-      {{if .Aberto}}
+      {{if .Quitado}}<p class="quitado-ok">✔ Todo mundo já pagou</p>{{end}}
+      {{if or .Aberto (and (not .Quitado) (not .Pagador))}}
       <form hx-post="/pedidos/{{.Id}}/pagador" hx-trigger="change">
         <label>Quem paga a Dilda
           <select name="pagador">
@@ -96,7 +97,7 @@
   </div>
   {{end}}{{end}}
 
-  {{if and .VeTudo .Resumo}}
+  {{if .MostrarResumo}}
   <div class="card">
     <h3>Resumo para mandar à Dilda</h3>
     <textarea id="resumo-loja" readonly rows="{{add (len .Resumo) 1}}">{{.ResumoTexto}}</textarea>

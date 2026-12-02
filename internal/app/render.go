@@ -58,6 +58,7 @@ type Pagina struct {
 	Msg     string
 	Erro    string
 	Dados   any
+	Notif   int // pendências do usuário atual (contador do sino)
 }
 
 func (a *App) atual(e *core.RequestEvent, pessoas []Pessoa) *Pessoa {
@@ -86,6 +87,9 @@ func (a *App) render(e *core.RequestEvent, pagina, titulo, nav string, dados any
 	pg := Pagina{
 		Titulo: titulo, Nav: nav, Pessoas: pessoas, Atual: a.atual(e, pessoas),
 		Msg: q.Get("msg"), Erro: q.Get("erro"), Dados: dados,
+	}
+	if pg.Atual != nil && nav != "" {
+		pg.Notif = a.pendencias(pg.Atual.Id).Qtd()
 	}
 	var buf bytes.Buffer
 	if err := a.paginas[pagina].ExecuteTemplate(&buf, "layout", pg); err != nil {
