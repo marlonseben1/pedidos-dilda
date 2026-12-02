@@ -1,0 +1,31 @@
+{{define "content"}}
+<div class="cab">
+  <div><h1>Pessoas</h1><p class="sub">Nome e chave Pix de cada um. A chave aparece para os outros quando a pessoa paga a Dilda.</p></div>
+  <div class="acoes"><button type="button" class="btn" onclick="abrirModal('nova-pessoa')">+ Nova pessoa</button></div>
+</div>
+
+<section class="card">
+  {{range .Pessoas}}
+  <form method="post" action="/pessoas/{{.Id}}" class="form linha pessoa {{if and $.Atual (eq $.Atual.Id .Id)}}meu{{end}}">
+    <label>Nome <input name="nome" value="{{.Nome}}" required maxlength="60"></label>
+    {{template "campos-pix" (dict "Tipo" .PixTipo "Chave" .PixChave)}}
+    <button class="btn sec">Salvar</button>
+  </form>
+  {{end}}
+</section>
+
+<dialog id="nova-pessoa" class="modal" onclick="if (event.target === this) this.close()">
+  <form method="post" action="/pessoas" class="form">
+    <div class="modal-cab">
+      <h2>Nova pessoa</h2>
+      <button type="button" class="fechar" aria-label="Fechar" onclick="this.closest('dialog').close()">×</button>
+    </div>
+    <label>Nome <input name="nome" required maxlength="60"></label>
+    <div class="form linha">{{template "campos-pix" (dict "Tipo" "" "Chave" "")}}</div>
+    <div class="modal-acoes">
+      <button type="button" class="btn sec" onclick="this.closest('dialog').close()">Cancelar</button>
+      <button class="btn">Cadastrar</button>
+    </div>
+  </form>
+</dialog>
+{{end}}

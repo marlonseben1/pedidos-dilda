@@ -1,0 +1,23 @@
+{{define "content"}}{{$p := .Dados.Pedido}}
+<div class="cab">
+  <div>
+    <a href="/" class="voltar">← pedidos</a>
+    <h1>Pedido <span class="codigo">#{{$p.Nome}}</span> <span class="badge {{$p.Status}}">{{$p.Status}}</span></h1>
+    <p class="sub data">{{diaSemana $p.Data}}, {{dataBR $p.Data}}{{if $p.Obs}} · {{$p.Obs}}{{end}}</p>
+    {{if and $p.Aberto $p.Timer}}<p class="timer grande" data-fecha="{{$p.Timer.ISO}}" data-recarregar>⏱ Fecha às <b>{{$p.Timer.Hora}}</b> · <span class="contagem"></span></p>{{end}}
+  </div>
+  <div class="acoes">
+    <a class="btn sec" href="/pedidos/{{$p.Id}}/csv">Exportar CSV</a>
+    {{if $p.PodeFechar}}<form method="post" action="/pedidos/{{$p.Id}}/status"><button class="btn sec">{{if $p.Aberto}}Fechar pedido{{else}}Reabrir{{end}}</button></form>{{end}}
+  </div>
+</div>
+
+{{template "pedido-corpo" .Dados}}
+
+{{if $p.PodeExcluir}}
+<form class="excluir-pedido" method="post" action="/pedidos/{{$p.Id}}/excluir" onsubmit="return confirm('Excluir este pedido e todos os itens?')">
+  <button class="btn perigo">Excluir pedido</button>
+</form>
+{{end}}
+
+{{end}}

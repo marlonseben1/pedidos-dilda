@@ -1,0 +1,6 @@
+{{define "em-falta"}}{{if .}}
+<div class="em-falta">
+  <b>Em falta:</b>
+  {{range .}}<span class="chip falta">{{.Produto}}{{if .Variacao}} · {{.Variacao}}{{end}}</span>{{end}}
+</div>
+{{end}}{{end}}

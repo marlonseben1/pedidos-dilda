@@ -1,0 +1,58 @@
+{{define "content"}}{{$d := .Dados}}
+<div class="cab">
+  <div><h1>Estatísticas</h1></div>
+  <div class="acoes">
+    <nav class="segmentos">
+      {{range $d.Periodos}}<a href="/estatisticas?dias={{.Dias}}" {{if eq .Dias $d.Dias}}class="ativo"{{end}}>{{.Nome}}</a>{{end}}
+    </nav>
+    <a class="btn sec" href="/export.csv?dias={{$d.Dias}}">Exportar CSV</a>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="card"><span>Gasto no período</span><b>{{brl $d.TotalC}}</b></div>
+  <div class="card"><span>Média por semana</span><b>{{brl $d.MediaSemanaC}}</b></div>
+  <div class="card"><span>Pedidos</span><b>{{$d.NPedidos}}</b></div>
+</div>
+
+{{if not $d.Semanas}}<p class="vazio">Sem pedidos no período.</p>{{else}}
+<div class="grade">
+  <section class="card">
+    <h2>Gasto por semana</h2>
+    <ul class="barras">
+      {{range $d.Semanas}}
+      <li><span class="rot">{{dataBR .Inicio}}</span><span class="barra"><i style="width: {{pct .ValorC $d.MaxSemana}}%"></i></span><span class="val">{{brl .ValorC}}</span></li>
+      {{end}}
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Por pessoa</h2>
+    <table>
+      <thead><tr><th>Pessoa</th><th class="num">Itens</th><th class="num">Gasto</th></tr></thead>
+      <tbody>{{range $d.Pessoas}}<tr><td>{{.Nome}}</td><td class="num">{{.Qtd}}</td><td class="num">{{brl .ValorC}}</td></tr>{{end}}</tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>Produtos mais pedidos</h2>
+    <ul class="barras">
+      {{range $d.Produtos}}
+      <li><span class="rot">{{.Nome}}</span><span class="barra"><i style="width: {{pct .Qtd $d.MaxProd}}%"></i></span><span class="val">{{.Qtd}}</span></li>
+      {{end}}
+    </ul>
+  </section>
+
+  {{with $d.Sabores}}
+  <section class="card">
+    <h2>Sabores mais pedidos</h2>
+    <ul class="barras">
+      {{range .}}
+      <li><span class="rot">{{.Nome}}</span><span class="barra"><i style="width: {{pct .Qtd $d.MaxSabor}}%"></i></span><span class="val">{{.Qtd}}</span></li>
+      {{end}}
+    </ul>
+  </section>
+  {{end}}
+</div>
+{{end}}
+{{end}}

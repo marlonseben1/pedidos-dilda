@@ -1,0 +1,58 @@
+{{define "pedido-corpo"}}{{$p := .Pedido}}{{$c := .}}
+<div id="corpo" class="corpo {{if $p.Aberto}}aberto{{end}}" hx-target="#corpo" hx-swap="outerHTML" hx-include="#para">
+  {{if $p.Aberto}}
+  <section class="cardapio">
+    <div class="card para-bar">
+      <label>Pedindo para
+        <select id="para" name="para" hx-get="/pedidos/{{$p.Id}}/corpo" hx-trigger="change">
+          {{range $p.TodasPessoas}}<option value="{{.Id}}" {{if eq .Id $c.Para.Id}}selected{{end}}>{{.Nome}}{{if eq .Id $p.AtualId}} (você){{end}}</option>{{end}}
+        </select>
+      </label>
+    </div>
+
+    {{range .Categorias}}
+    <h2>{{.Nome}}</h2>
+    <div class="card cat">
+      {{range .Produtos}}
+      <div class="prod-linha">
+        {{if .SemVariacao}}{{with index .Linhas 0}}
+          <div class="opcao unica {{if .EmFalta}}falta{{end}} {{if .Qtd}}tem{{end}}">
+            <span class="opcao-nome"><b>{{.Nome}}</b> <span class="preco">{{brl .PrecoC}}</span>{{if .EmFalta}} <em class="tag-falta">em falta</em>{{end}}</span>
+            {{template "stepper" (dict "L" . "P" $p.Id)}}
+          </div>
+        {{end}}{{else}}
+          <div class="prod-titulo"><b>{{.Nome}}</b> <span class="preco">{{brl .PrecoC}}</span></div>
+          {{range .Linhas}}
+          <div class="opcao {{if .EmFalta}}falta{{end}} {{if .Qtd}}tem{{end}}">
+            <span class="opcao-nome">{{.Nome}}{{if .PrecoDiferente}} <span class="preco">{{brl .PrecoC}}</span>{{end}}{{if .EmFalta}} <em class="tag-falta">em falta</em>{{end}}</span>
+            {{template "stepper" (dict "L" . "P" $p.Id)}}
+          </div>
+          {{end}}
+        {{end}}
+      </div>
+      {{end}}
+    </div>
+    {{end}}
+  </section>
+  {{end}}
+
+  <div class="lado">{{template "pedido-itens" $p}}</div>
+
+  {{if $p.Aberto}}
+  <a class="barra-carrinho" href="#carrinho">
+    <span>🛒 {{.Para.Nome}}: <b>{{.ParaQtd}}</b> {{if eq .ParaQtd 1}}item{{else}}itens{{end}}</span>
+    <b>{{brl .ParaTotalC}}</b>
+  </a>
+  {{end}}
+</div>
+{{end}}
+
+{{define "stepper"}}{{$l := .L}}
+<span class="stepper">
+  {{if $l.Qtd}}
+  <button type="button" aria-label="tirar um" hx-post="/pedidos/{{.P}}/carrinho" hx-vals='{"produto":"{{$l.ProdutoId}}","variacao":"{{$l.VariacaoId}}","d":"-1"}'>−</button>
+  <b>{{$l.Qtd}}</b>
+  {{end}}
+  <button type="button" class="mais" aria-label="adicionar um" {{if $l.EmFalta}}disabled{{end}} hx-post="/pedidos/{{.P}}/carrinho" hx-vals='{"produto":"{{$l.ProdutoId}}","variacao":"{{$l.VariacaoId}}","d":"1"}'>+</button>
+</span>
+{{end}}

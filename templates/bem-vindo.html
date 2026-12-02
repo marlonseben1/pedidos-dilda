@@ -1,0 +1,30 @@
+{{define "content"}}
+<section class="card onboarding">
+  <h1>🥐 Bem-vindo aos Pedidos Dilda</h1>
+  <p class="sub">Só uma vez: diga quem é você. Fica salvo neste navegador.</p>
+
+  <form method="post" action="/bem-vindo" class="form">
+    <input type="hidden" name="volta" value="{{.Dados.Volta}}">
+    <label>Seu nome <input name="nome" required maxlength="60" autofocus autocomplete="name"></label>
+    <p class="sub">Sua chave Pix, para quando você pagar a loja:</p>
+    <div class="form linha">{{template "campos-pix" (dict "Tipo" "" "Chave" "")}}</div>
+    <button class="btn">Começar</button>
+  </form>
+
+  {{if .Pessoas}}
+  <details class="ja-tenho">
+    <summary>Já tenho cadastro</summary>
+    <form method="post" action="/bem-vindo" class="form">
+      <input type="hidden" name="volta" value="{{.Dados.Volta}}">
+      <label>Quem é você?
+        <select name="pessoa" required>
+          <option value="">Escolha…</option>
+          {{range .Pessoas}}<option value="{{.Id}}">{{.Nome}}</option>{{end}}
+        </select>
+      </label>
+      <button class="btn sec">Entrar</button>
+    </form>
+  </details>
+  {{end}}
+</section>
+{{end}}

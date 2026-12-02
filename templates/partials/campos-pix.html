@@ -1,0 +1,13 @@
+{{define "campos-pix"}}
+<label class="campo-tipo">Tipo da chave
+  <select name="pix_tipo">
+    <option value="" {{if eq .Tipo ""}}selected{{end}}>—</option>
+    <option value="cpf" {{if eq .Tipo "cpf"}}selected{{end}}>CPF</option>
+    <option value="cnpj" {{if eq .Tipo "cnpj"}}selected{{end}}>CNPJ</option>
+    <option value="telefone" {{if eq .Tipo "telefone"}}selected{{end}}>Celular</option>
+    <option value="email" {{if eq .Tipo "email"}}selected{{end}}>E-mail</option>
+    <option value="aleatoria" {{if eq .Tipo "aleatoria"}}selected{{end}}>Aleatória</option>
+  </select>
+</label>
+<label>Chave Pix <input name="pix_chave" value="{{.Chave}}" maxlength="100" placeholder="do jeito que quiser"></label>
+{{end}}

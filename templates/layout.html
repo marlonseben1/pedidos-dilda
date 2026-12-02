@@ -1,0 +1,38 @@
+{{define "layout"}}<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Titulo}} · Pedidos Dilda</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥐</text></svg>">
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/htmx.min.js" defer></script>
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+{{if ne .Nav ""}}
+<header class="topo">
+  <a class="marca" href="/">🥐 Pedidos Dilda</a>
+  <nav>
+    <a href="/" {{if eq .Nav "pedidos"}}class="ativo"{{end}}>Pedidos</a>
+    <a href="/produtos" {{if eq .Nav "produtos"}}class="ativo"{{end}}>Produtos</a>
+    <a href="/pessoas" {{if eq .Nav "pessoas"}}class="ativo"{{end}}>Pessoas</a>
+    <a href="/estatisticas" {{if eq .Nav "estatisticas"}}class="ativo"{{end}}>Estatísticas</a>
+  </nav>
+  <form class="eu" method="post" action="/eu">
+    <label>Você
+      <select name="pessoa" onchange="this.form.submit()">
+        {{range .Pessoas}}<option value="{{.Id}}" {{if and $.Atual (eq $.Atual.Id .Id)}}selected{{end}}>{{.Nome}}</option>{{end}}
+      </select>
+    </label>
+  </form>
+</header>
+{{end}}
+<main>
+  {{if .Msg}}<p class="flash ok">{{.Msg}}</p>{{end}}
+  {{if .Erro}}<p class="flash erro">{{.Erro}}</p>{{end}}
+  {{template "content" .}}
+</main>
+<div id="toast" role="alert"></div>
+</body>
+</html>{{end}}

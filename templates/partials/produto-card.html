@@ -1,0 +1,35 @@
+{{define "produto-card"}}
+<div class="pl {{if not .Ativo}}inativo{{end}} {{if .EmFalta}}em-falta-on{{end}}" id="p-{{.Id}}">
+  <div class="pl-linha pl-prod">
+    <div class="pl-nome">
+      <b>{{.Nome}}</b>
+      <span class="preco">{{brl .PrecoC}}</span>
+      {{if not .Ativo}}<span class="badge">inativo</span>{{end}}
+      {{if .EmFalta}}<em class="tag-falta">em falta</em>{{end}}
+    </div>
+    <div class="pl-acoes">
+      {{template "chave-falta" (dict "On" .EmFalta "Url" (print "/produtos/" .Id "/falta") "Alvo" .Id "Nome" .Nome)}}
+      <a class="btn mini sec" href="/produtos/{{.Id}}">Editar</a>
+    </div>
+  </div>
+  {{range .VariacoesAtivas}}
+  <div class="pl-linha pl-var {{if .EmFalta}}em-falta-on{{end}}">
+    <div class="pl-nome">
+      <span>{{.Nome}}</span>
+      {{if .PrecoProprio}}<span class="preco">{{brl .PrecoC}}</span>{{end}}
+      {{if .EmFalta}}<em class="tag-falta">em falta</em>{{end}}
+    </div>
+    <div class="pl-acoes">
+      {{template "chave-falta" (dict "On" .EmFalta "Url" (print "/variacoes/" .Id "/falta") "Alvo" $.Id "Nome" .Nome)}}
+      <span class="pl-espaco"></span>
+    </div>
+  </div>
+  {{end}}
+</div>
+{{end}}
+
+{{define "chave-falta"}}
+<button type="button" role="switch" aria-checked="{{if .On}}true{{else}}false{{end}}"
+  class="switch {{if .On}}on{{end}}" title="{{if .On}}Em falta: clique para marcar como disponível{{else}}Disponível: clique para marcar em falta{{end}}"
+  aria-label="{{.Nome}} em falta" hx-post="{{.Url}}" hx-target="#p-{{.Alvo}}" hx-swap="outerHTML"><i></i></button>
+{{end}}

@@ -1,0 +1,45 @@
+{{define "content"}}{{$p := .Dados.Produto}}
+<div class="cab"><div><a href="/produtos" class="voltar">← produtos</a><h1>{{$p.Nome}}</h1></div></div>
+
+<section class="card">
+  <form method="post" action="/produtos/{{$p.Id}}" class="form linha">
+    <label>Nome <input name="nome" value="{{$p.Nome}}" required maxlength="80"></label>
+    <label>Categoria <input name="categoria" value="{{$p.Categoria}}" list="categorias" maxlength="40"></label>
+    <label>Preço <input name="preco" value="{{decimal $p.PrecoC}}" inputmode="decimal" required></label>
+    <label class="chk"><input type="checkbox" name="ativo" {{if $p.Ativo}}checked{{end}}> Ativo</label>
+    <label class="chk"><input type="checkbox" name="em_falta" {{if $p.EmFalta}}checked{{end}}> Em falta</label>
+    <button class="btn">Salvar</button>
+  </form>
+  <datalist id="categorias">{{range .Dados.CategoriasNomes}}<option value="{{.}}">{{end}}</datalist>
+</section>
+
+<section class="card">
+  <h2>Sabores / tipos</h2>
+  <p class="sub">Deixe o preço em branco para usar o preço do produto ({{brl $p.PrecoC}}).</p>
+  {{range $p.Variacoes}}
+  <form method="post" action="/variacoes/{{.Id}}" class="form linha var {{if not .Ativo}}inativo{{end}}">
+    <label>Nome <input name="nome" value="{{.Nome}}" required maxlength="80"></label>
+    <label>Preço próprio <input name="preco" value="{{if .PrecoProprio}}{{decimal .PrecoC}}{{end}}" inputmode="decimal" placeholder="{{decimal $p.PrecoC}}"></label>
+    <label class="chk"><input type="checkbox" name="ativo" {{if .Ativo}}checked{{end}}> Ativo</label>
+    <label class="chk"><input type="checkbox" name="em_falta" {{if .EmFalta}}checked{{end}}> Em falta</label>
+    <button class="btn sec">Salvar</button>
+    <button class="btn mini perigo" formaction="/variacoes/{{.Id}}/excluir" onclick="return confirm('Excluir {{.Nome}}?')">Excluir</button>
+  </form>
+  {{else}}
+  <p class="vazio">Sem variações: o produto é pedido direto.</p>
+  {{end}}
+  <form method="post" action="/produtos/{{$p.Id}}/variacoes" class="form linha novo-var">
+    <label>Novo sabor/tipo <input name="nome" required maxlength="80"></label>
+    <label>Preço próprio <input name="preco" inputmode="decimal" placeholder="{{decimal $p.PrecoC}}"></label>
+    <button class="btn">Adicionar</button>
+  </form>
+</section>
+
+<details class="perigo">
+  <summary>Excluir produto</summary>
+  <p>Só dá para excluir se ele nunca foi pedido. Se já foi, desmarque "Ativo".</p>
+  <form method="post" action="/produtos/{{$p.Id}}/excluir" onsubmit="return confirm('Excluir {{$p.Nome}}?')">
+    <button class="btn perigo">Excluir</button>
+  </form>
+</details>
+{{end}}

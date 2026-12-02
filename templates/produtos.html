@@ -1,0 +1,44 @@
+{{define "content"}}
+<div class="cab">
+  <div>
+    <h1>Produtos</h1>
+    <p class="sub">A chave <span class="switch demo"><i></i></span> marca o item como <b>em falta</b>. Todo mundo vê na hora.</p>
+  </div>
+  <div class="acoes"><button type="button" class="btn" onclick="abrirModal('novo-produto')">+ Novo produto</button></div>
+</div>
+
+<div class="lista-produtos">
+{{range .Dados.Categorias}}
+<section>
+  <h2>{{.Nome}}</h2>
+  <div class="card pl-card">
+    {{range .Produtos}}{{template "produto-card" .}}{{end}}
+  </div>
+</section>
+{{else}}
+<div class="card vazio-box"><p>Nenhum produto cadastrado.</p><button type="button" class="btn sec" onclick="abrirModal('novo-produto')">Cadastrar o primeiro</button></div>
+{{end}}
+</div>
+
+<dialog id="novo-produto" class="modal" onclick="if (event.target === this) this.close()">
+  <form method="post" action="/produtos" class="form">
+    <div class="modal-cab">
+      <h2>Novo produto</h2>
+      <button type="button" class="fechar" aria-label="Fechar" onclick="this.closest('dialog').close()">×</button>
+    </div>
+    <label>Nome <input name="nome" required maxlength="80" placeholder="ex: Elev"></label>
+    <div class="form linha">
+      <label>Categoria <input name="categoria" list="categorias" maxlength="40" placeholder="Bebidas, Salgados…"></label>
+      <label class="campo-preco">Preço <input name="preco" required inputmode="decimal" placeholder="6,00"></label>
+    </div>
+    <label>Sabores / tipos <small>(um por linha, opcional)</small>
+      <textarea name="variacoes" rows="4" placeholder="Original&#10;Pink Lemonade"></textarea>
+    </label>
+    <div class="modal-acoes">
+      <button type="button" class="btn sec" onclick="this.closest('dialog').close()">Cancelar</button>
+      <button class="btn">Cadastrar</button>
+    </div>
+  </form>
+</dialog>
+<datalist id="categorias">{{range .Dados.CategoriasNomes}}<option value="{{.}}">{{end}}</datalist>
+{{end}}

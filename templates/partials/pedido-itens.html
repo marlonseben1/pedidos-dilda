@@ -1,0 +1,109 @@
+{{define "pedido-itens"}}
+<section id="itens">
+  <div class="card resumo-topo">
+    <div class="pagador">
+      {{if .Aberto}}
+      <form hx-post="/pedidos/{{.Id}}/pagador" hx-trigger="change">
+        <label>Quem paga a Dilda
+          <select name="pagador">
+            <option value="">Ninguém ainda</option>
+            {{range .TodasPessoas}}<option value="{{.Id}}" {{if and $.Pagador (eq $.Pagador.Id .Id)}}selected{{end}}>{{.Nome}}</option>{{end}}
+          </select>
+        </label>
+      </form>
+      {{else}}
+      <p>Quem pagou a Dilda: <b>{{if .Pagador}}{{.Pagador.Nome}}{{else}}ninguém definido{{end}}</b></p>
+      {{end}}
+      {{if and .Pagador (not .Pagador.PixChave)}}
+      <p class="aviso">{{.Pagador.Nome}} ainda não cadastrou a chave Pix. <a href="/pessoas">Cadastrar</a></p>
+      {{end}}
+    </div>
+    {{if .VeTudo}}
+    <div class="numeros">
+      <div><span>Total</span><b>{{brl .TotalC}}</b></div>
+      <div><span>Itens</span><b>{{.QtdItens}}</b></div>
+      {{if not .Aberto}}<div><span>Falta receber</span><b>{{brl .FaltaPagarC}}</b></div>{{end}}
+    </div>
+    {{end}}
+  </div>
+
+  {{if not .ParaTemItens}}
+  <div class="card grupo meu vazio-carrinho" id="carrinho">
+    {{if .Aberto}}
+    <h3>🛒 Carrinho vazio</h3>
+    <p class="sub">Use o <b>+</b> no cardápio para adicionar itens.</p>
+    {{else}}
+    <p class="sub">Você não pediu nada neste pedido.</p>
+    {{end}}
+  </div>
+  {{end}}
+
+  {{range .Grupos}}{{if or $.VeTudo (eq .Pessoa.Id $.ParaId)}}
+  <div class="card grupo {{if eq .Pessoa.Id $.ParaId}}meu{{end}} {{if and (not $.Aberto) (or .Pago .EhPagador)}}quitado{{end}}" {{if eq .Pessoa.Id $.ParaId}}id="carrinho"{{end}}>
+    <div class="grupo-cab">
+      <h3>{{if eq .Pessoa.Id $.AtualId}}Seu pedido{{else if eq .Pessoa.Id $.ParaId}}Pedido de {{.Pessoa.Nome}}{{else}}{{.Pessoa.Nome}}{{end}}</h3>
+      <span class="valor">{{brl .TotalC}}</span>
+    </div>
+    <ul class="lista-itens">
+      {{range .Itens}}
+      <li>
+        {{if $.Aberto}}
+        <span class="qtd-ctl">
+          <button title="tirar um" hx-post="/itens/{{.Id}}/qtd?d=-1">−</button>
+          <b>{{.Qtd}}</b>
+          <button title="mais um" hx-post="/itens/{{.Id}}/qtd?d=1">+</button>
+        </span>
+        {{else}}<b class="qtd">{{.Qtd}}×</b>{{end}}
+        <span class="desc">{{.Desc}}</span>
+        <span class="pu">{{if gt .Qtd 1}}{{brl .PrecoUnitC}} cada{{end}}</span>
+        <span class="st">{{brl .TotalC}}</span>
+      </li>
+      {{end}}
+    </ul>
+
+    {{if .EhPagador}}
+      <p class="status-pag ok">💳 Quem paga a Dilda</p>
+    {{else if and (not $.Aberto) $.Pagador}}
+      {{if eq .Pessoa.Id $.AtualId}}
+        {{/* a própria pessoa: hora de pagar */}}
+        {{if .Pago}}
+        <div class="pago-ok">
+          <span>✔ Pago para {{$.Pagador.Nome}}</span>
+          <button type="button" class="link" hx-post="/pedidos/{{$.Id}}/pago/{{.Pessoa.Id}}">desfazer</button>
+        </div>
+        {{else}}
+        <div class="pagar">
+          <p class="deve">Você deve <b>{{brl .TotalC}}</b> para <b>{{$.Pagador.Nome}}</b></p>
+          {{if .PixPayload}}
+          <img class="qr" src="/pedidos/{{$.Id}}/pix/{{.Pessoa.Id}}?v={{.TotalC}}" alt="QR Code Pix de {{brl .TotalC}}">
+          <div class="copia-cola">
+            <input type="text" readonly value="{{.PixPayload}}" aria-label="Pix copia e cola" onclick="this.select()">
+            {{template "icone-copiar" (dict "Valor" .PixPayload "Titulo" "Copiar Pix copia e cola")}}
+          </div>
+          <p class="pix sub">Chave: <code>{{$.Pagador.PixChave}}</code>{{template "icone-copiar" (dict "Valor" $.Pagador.ChavePix "Titulo" "Copiar chave Pix")}}</p>
+          {{end}}
+          <button type="button" class="btn" hx-post="/pedidos/{{$.Id}}/pago/{{.Pessoa.Id}}">Já paguei</button>
+        </div>
+        {{end}}
+      {{else}}
+        {{/* quem paga a Dilda acompanhando os outros */}}
+        <label class="chk recebido">
+          <input type="checkbox" {{if .Pago}}checked{{end}} hx-post="/pedidos/{{$.Id}}/pago/{{.Pessoa.Id}}">
+          {{if .Pago}}Pagou ✔{{else}}Ainda não pagou{{end}}
+        </label>
+      {{end}}
+    {{end}}
+  </div>
+  {{end}}{{end}}
+
+  {{if and .VeTudo .Resumo}}
+  <div class="card">
+    <h3>Resumo para mandar à Dilda</h3>
+    <textarea id="resumo-loja" readonly rows="{{add (len .Resumo) 1}}">{{.ResumoTexto}}</textarea>
+    <button type="button" class="btn sec" onclick="copiar(document.getElementById('resumo-loja').value, this)">Copiar resumo</button>
+  </div>
+  {{end}}
+</section>
+{{end}}
+
+{{define "icone-copiar"}}<button type="button" class="icone-copiar" title="{{.Titulo}}" aria-label="{{.Titulo}}" data-copiar="{{.Valor}}" onclick="copiar(this.dataset.copiar, this)"><svg class="i-copiar" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg><svg class="i-ok" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></button>{{end}}

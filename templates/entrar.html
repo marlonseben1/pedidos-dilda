@@ -1,0 +1,13 @@
+{{define "content"}}
+<section class="card entrar">
+  <h1>🥐 Pedidos Dilda</h1>
+  <form method="post" action="/entrar">
+    <input type="hidden" name="volta" value="{{.Dados.Volta}}">
+    <label>Código de acesso
+      <input type="password" name="codigo" autofocus required autocomplete="current-password">
+    </label>
+    {{if .Dados.Erro}}<p class="erro-txt">Código errado.</p>{{end}}
+    <button class="btn">Entrar</button>
+  </form>
+</section>
+{{end}}

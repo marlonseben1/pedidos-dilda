@@ -1,0 +1,151 @@
+package main
+
+import (
+	"bytes"
+	"html/template"
+	"io/fs"
+	"net/http"
+	"net/url"
+	"path"
+
+	"github.com/pocketbase/pocketbase/core"
+)
+
+var funcoes = template.FuncMap{
+	"brl":       brl,
+	"decimal":   decimal,
+	"dataBR":    dataBR,
+	"diaSemana": diaSemana,
+	"pct": func(v, max int) int {
+		if max <= 0 {
+			return 0
+		}
+		return v * 100 / max
+	},
+	"add": func(a, b int) int { return a + b },
+	"dict": func(kv ...any) map[string]any {
+		m := map[string]any{}
+		for i := 0; i+1 < len(kv); i += 2 {
+			m[kv[i].(string)] = kv[i+1]
+		}
+		return m
+	},
+}
+
+func carregarTemplates() map[string]*template.Template {
+	out := map[string]*template.Template{}
+	paginas, _ := fs.Glob(assets, "templates/*.html")
+	for _, p := range paginas {
+		nome := path.Base(p)
+		if nome == "layout.html" {
+			continue
+		}
+		out[nome] = template.Must(template.New(nome).Funcs(funcoes).ParseFS(assets,
+			"templates/layout.html", "templates/partials/*.html", p))
+	}
+	out["_partials"] = template.Must(template.New("_partials").Funcs(funcoes).ParseFS(assets, "templates/partials/*.html"))
+	return out
+}
+
+type Pagina struct {
+	Titulo  string
+	Nav     string
+	Atual   *Pessoa
+	Pessoas []Pessoa
+	Msg     string
+	Erro    string
+	Dados   any
+}
+
+func (a *app) atual(e *core.RequestEvent, pessoas []Pessoa) *Pessoa {
+	c, err := e.Request.Cookie(cookiePessoa)
+	if err != nil {
+		return nil
+	}
+	for _, p := range pessoas {
+		if p.Id == c.Value {
+			return &p
+		}
+	}
+	return nil
+}
+
+func (a *app) atualId(e *core.RequestEvent) string {
+	if c, err := e.Request.Cookie(cookiePessoa); err == nil {
+		return c.Value
+	}
+	return ""
+}
+
+func (a *app) render(e *core.RequestEvent, pagina, titulo, nav string, dados any) error {
+	pessoas := a.pessoas()
+	q := e.Request.URL.Query()
+	pg := Pagina{
+		Titulo: titulo, Nav: nav, Pessoas: pessoas, Atual: a.atual(e, pessoas),
+		Msg: q.Get("msg"), Erro: q.Get("erro"), Dados: dados,
+	}
+	var buf bytes.Buffer
+	if err := a.paginas[pagina].ExecuteTemplate(&buf, "layout", pg); err != nil {
+		return err
+	}
+	return e.HTML(http.StatusOK, buf.String())
+}
+
+func (a *app) partial(e *core.RequestEvent, nome string, dados any) error {
+	var buf bytes.Buffer
+	if err := a.paginas["_partials"].ExecuteTemplate(&buf, nome, dados); err != nil {
+		return err
+	}
+	return e.HTML(http.StatusOK, buf.String())
+}
+
+func ehHtmx(e *core.RequestEvent) bool { return e.Request.Header.Get("HX-Request") != "" }
+
+// voltar redireciona com mensagem (?msg= ou ?erro=).
+func voltar(e *core.RequestEvent, destino, chave, texto string) error {
+	if texto != "" {
+		u, _ := url.Parse(destino)
+		q := u.Query()
+		q.Set(chave, texto)
+		u.RawQuery = q.Encode()
+		destino = u.String()
+	}
+	if ehHtmx(e) {
+		e.Response.Header().Set("HX-Redirect", destino)
+		return e.NoContent(http.StatusNoContent)
+	}
+	return e.Redirect(http.StatusSeeOther, destino)
+}
+
+func ok(e *core.RequestEvent, destino, msg string) error   { return voltar(e, destino, "msg", msg) }
+func erro(e *core.RequestEvent, destino, msg string) error { return voltar(e, destino, "erro", msg) }
+
+// erroHtmx mostra um alerta sem trocar o conteúdo (usado em ações htmx).
+func erroHtmx(e *core.RequestEvent, msg string) error {
+	e.Response.Header().Set("HX-Reswap", "none")
+	e.Response.Header().Set("HX-Trigger", `{"erro":`+jsonString(msg)+`}`)
+	return e.NoContent(http.StatusOK)
+}
+
+func jsonString(s string) string {
+	var b bytes.Buffer
+	b.WriteByte('"')
+	for _, r := range s {
+		switch r {
+		case '"':
+			b.WriteString(`\"`)
+		case '\\':
+			b.WriteString(`\\`)
+		case '\n':
+			b.WriteString(`\n`)
+		default:
+			if r < 0x20 || r > 0x7e {
+				b.WriteString(`\u` + string("0123456789abcdef"[r>>12&0xF]) + string("0123456789abcdef"[r>>8&0xF]) + string("0123456789abcdef"[r>>4&0xF]) + string("0123456789abcdef"[r&0xF]))
+			} else {
+				b.WriteRune(r)
+			}
+		}
+	}
+	b.WriteByte('"')
+	return b.String()
+}

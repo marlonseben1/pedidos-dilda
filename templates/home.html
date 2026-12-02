@@ -1,0 +1,71 @@
+{{define "content"}}
+<div hx-get="/fragmentos/em-falta" hx-trigger="load, every 30s"></div>
+
+<div class="cab">
+  <div><h1>Pedidos</h1></div>
+  <div class="acoes"><button type="button" class="btn" onclick="abrirModal('novo-pedido')">+ Novo pedido</button></div>
+</div>
+
+<section>
+  <h2>Abertos</h2>
+  <div class="grade-pedidos">
+    {{range .Dados.Abertos}}
+    <a class="card pedido-link" href="/pedidos/{{.Id}}">
+      <div>
+        <b>Pedido <span class="codigo">#{{.Nome}}</span></b>
+        <small class="data">{{diaSemana .Dia}}, {{dataBR .Dia}}</small>
+        {{with .Timer}}<small class="timer" data-fecha="{{.ISO}}">⏱ Fecha às {{.Hora}} · <span class="contagem"></span></small>{{end}}
+        <small>{{.Pessoas}} pessoa(s) · {{.Itens}} itens{{if .Pagador}} · paga: {{.Pagador}}{{end}}</small>
+        {{if .Obs}}<small>{{.Obs}}</small>{{end}}
+      </div>
+      <span class="valor">{{brl .TotalC}}</span>
+    </a>
+    {{else}}
+    <div class="card vazio-box">
+      <p>Nenhum pedido aberto.</p>
+      <button type="button" class="btn sec" onclick="abrirModal('novo-pedido')">Abrir um pedido</button>
+    </div>
+    {{end}}
+  </div>
+</section>
+
+{{with .Dados.Historico}}
+<section>
+  <h2>Fechados</h2>
+  <div class="card tabela-wrap">
+    <table>
+      <thead><tr><th>Pedido</th><th>Data</th><th>Quem pagou a Dilda</th><th class="num">Pessoas</th><th class="num">Total</th></tr></thead>
+      <tbody>
+      {{range .}}
+        <tr><td><a href="/pedidos/{{.Id}}" class="codigo">#{{.Nome}}</a></td><td class="data">{{diaSemana .Dia}}, {{dataBR .Dia}}</td><td>{{.Pagador}}</td><td class="num">{{.Pessoas}}</td><td class="num">{{brl .TotalC}}</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+</section>
+{{end}}
+
+<dialog id="novo-pedido" class="modal" onclick="if (event.target === this) this.close()">
+  <form method="post" action="/pedidos" class="form">
+    <div class="modal-cab">
+      <h2>Novo pedido</h2>
+      <button type="button" class="fechar" aria-label="Fechar" onclick="this.closest('dialog').close()">×</button>
+    </div>
+    <div class="form linha">
+      <label>Data <input type="date" name="data" value="{{.Dados.Hoje}}" required></label>
+      <label>Fecha às <input type="time" name="fecha_as" value="{{.Dados.HoraPadrao}}"></label>
+    </div>
+    <p class="sub dica">No horário, o pedido fecha sozinho e ninguém mais consegue adicionar itens. Deixe em branco para fechar só manualmente.</p>
+    <label>Quem paga a Dilda
+      <select name="pagador">
+        <option value="">Decidir depois</option>
+        {{range .Pessoas}}<option value="{{.Id}}" {{if and $.Atual (eq $.Atual.Id .Id)}}selected{{end}}>{{.Nome}}</option>{{end}}
+      </select>
+    </label>
+    <div class="modal-acoes">
+      <button type="button" class="btn sec" onclick="this.closest('dialog').close()">Cancelar</button>
+      <button class="btn">Abrir pedido</button>
+    </div>
+  </form>
+</dialog>
+{{end}}

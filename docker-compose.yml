@@ -1,0 +1,12 @@
+services:
+  pedidos-dilda:
+    build: .
+    container_name: pedidos-dilda
+    restart: unless-stopped
+    ports:
+      - "8090:8090"
+    environment:
+      ACESSO_CODIGO: "troque-este-codigo"
+      PIX_CIDADE: "BRASIL"
+    volumes:
+      - ./pb_data:/app/pb_data
