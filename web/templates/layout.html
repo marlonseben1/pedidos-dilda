@@ -3,29 +3,50 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{.Titulo}} · Pedidos Dilda</title>
+<title>{{if .Amb.EhStaging}}[TESTE] {{end}}{{.Titulo}} · Pedidos Dilda</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥐</text></svg>">
 <link rel="stylesheet" href="/static/style.css">
 <script src="/static/htmx.min.js" defer></script>
 <script src="/static/app.js" defer></script>
 </head>
-<body>
+<body{{if .Amb.EhStaging}} class="staging"{{end}}>
+{{if .Amb.EhStaging}}<div class="faixa-teste" role="status">🧪 AMBIENTE DE TESTES · pedidos feitos aqui não serão contabilizados</div>{{end}}
 {{if ne .Nav ""}}
 <header class="topo">
-  <a class="marca" href="/">🥐 Pedidos Dilda</a>
+  <a class="marca" href="/">🥐 Pedidos Dilda{{if .Amb.EhStaging}} <span class="selo-teste">TESTE</span>{{end}}</a>
   <nav>
     <a href="/" {{if eq .Nav "pedidos"}}class="ativo"{{end}}>Pedidos</a>
     <a href="/produtos" {{if eq .Nav "produtos"}}class="ativo"{{end}}>Produtos</a>
     <a href="/pessoas" {{if eq .Nav "pessoas"}}class="ativo"{{end}}>Pessoas</a>
     <a href="/estatisticas" {{if eq .Nav "estatisticas"}}class="ativo"{{end}}>Estatísticas</a>
   </nav>
-  <details class="notif" id="notif">
+  <details class="notif menu-topo" id="notif">
     <summary aria-label="Notificações" title="Notificações">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
       {{template "notif-badge" .Notif}}
     </summary>
     <div class="notif-painel" hx-get="/fragmentos/notificacoes" hx-trigger="toggle from:#notif" hx-swap="innerHTML">
       <p class="sub">Carregando…</p>
+    </div>
+  </details>
+  <details class="menu-topo config" id="config">
+    <summary aria-label="Configurações" title="Configurações">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </summary>
+    <div class="menu-painel">
+      <div class="notif-cab"><b>Configurações</b></div>
+      <div class="config-sec">
+        <span class="config-rot">Ambiente</span>
+        <div class="amb-opcoes">
+          {{if .Amb.EhStaging}}
+            {{if .Amb.OutroURL}}<a class="amb-op" href="{{.Amb.OutroURL}}"><b>Produção</b><small>pedidos de verdade</small></a>{{else}}<span class="amb-op desab"><b>Produção</b><small>não configurado</small></span>{{end}}
+            <span class="amb-op atual teste"><b>Testes</b><small>você está aqui</small></span>
+          {{else}}
+            <span class="amb-op atual"><b>Produção</b><small>você está aqui</small></span>
+            {{if .Amb.OutroURL}}<a class="amb-op teste" href="{{.Amb.OutroURL}}"><b>Testes</b><small>pedidos não serão contabilizados</small></a>{{else}}<span class="amb-op desab"><b>Testes</b><small>não está no ar</small></span>{{end}}
+          {{end}}
+        </div>
+      </div>
     </div>
   </details>
   <form class="eu" method="post" action="/eu">

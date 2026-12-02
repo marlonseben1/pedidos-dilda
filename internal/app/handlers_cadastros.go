@@ -274,12 +274,12 @@ func (a *App) bemVindo(e *core.RequestEvent) error {
 	} else if _, err := a.pb.FindRecordById("pessoas", id); err != nil {
 		return erro(e, "/bem-vindo", "Pessoa não encontrada.")
 	}
-	definirCookiePessoa(e, id)
+	a.definirCookiePessoa(e, id)
 	return e.Redirect(http.StatusSeeOther, volta)
 }
 
-func definirCookiePessoa(e *core.RequestEvent, id string) {
-	e.SetCookie(&http.Cookie{Name: cookiePessoa, Value: id, Path: "/", MaxAge: umAno, SameSite: http.SameSiteLaxMode})
+func (a *App) definirCookiePessoa(e *core.RequestEvent, id string) {
+	e.SetCookie(&http.Cookie{Name: a.cookiePessoa(), Value: id, Path: "/", MaxAge: umAno, SameSite: http.SameSiteLaxMode})
 }
 
 // voltaSegura só aceita caminhos internos (evita redirecionar para outro site).

@@ -1,4 +1,5 @@
 services:
+  # Produção: pedidos de verdade
   pedidos-dilda:
     build: .
     container_name: pedidos-dilda
@@ -8,5 +9,22 @@ services:
     environment:
       ACESSO_CODIGO: "troque-este-codigo"
       PIX_CIDADE: "BRASIL"
+      APP_AMBIENTE: "producao"
+      OUTRO_AMBIENTE_PORTA: "8091"
     volumes:
       - ./pb_data:/app/pb_data
+
+  # Ambiente de testes: mesmo app, banco separado
+  pedidos-dilda-staging:
+    build: .
+    container_name: pedidos-dilda-staging
+    restart: unless-stopped
+    ports:
+      - "8091:8090"
+    environment:
+      ACESSO_CODIGO: "troque-este-codigo"
+      PIX_CIDADE: "BRASIL"
+      APP_AMBIENTE: "staging"
+      OUTRO_AMBIENTE_PORTA: "8090"
+    volumes:
+      - ./pb_data_staging:/app/pb_data

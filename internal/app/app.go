@@ -19,24 +19,34 @@ type Config struct {
 	CodigoAcesso string         // código compartilhado; vazio = sem trava
 	CidadePix    string         // cidade que vai no Pix copia e cola
 	Fuso         *time.Location // fuso para "hoje" e horário de fechamento
+	Ambiente     string         // "producao" (padrão) ou "staging"
+	OutraPorta   string         // porta da outra instância, para o menu de ambiente
 }
 
 type App struct {
-	pb        *pocketbase.PocketBase
-	paginas   map[string]*template.Template
-	codigo    string
-	cidadePix string
-	fuso      *time.Location
+	pb         *pocketbase.PocketBase
+	paginas    map[string]*template.Template
+	codigo     string
+	cidadePix  string
+	fuso       *time.Location
+	ambiente   string
+	outraPorta string
 }
 
 func New(cfg Config) *App {
 	a := &App{
-		pb:        pocketbase.New(),
-		paginas:   carregarTemplates(),
-		codigo:    cfg.CodigoAcesso,
-		cidadePix: cfg.CidadePix,
-		fuso:      cfg.Fuso,
+		pb:         pocketbase.New(),
+		paginas:    carregarTemplates(),
+		codigo:     cfg.CodigoAcesso,
+		cidadePix:  cfg.CidadePix,
+		fuso:       cfg.Fuso,
+		ambiente:   cfg.Ambiente,
+		outraPorta: cfg.OutraPorta,
 	}
+	if a.ambiente != AmbienteStaging {
+		a.ambiente = AmbienteProducao
+	}
+	log.Println("ambiente:", a.ambiente)
 	if a.codigo == "" {
 		log.Println("AVISO: ACESSO_CODIGO não definido, o app está aberto para quem tiver a URL")
 	}

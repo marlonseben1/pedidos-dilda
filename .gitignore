@@ -3,3 +3,5 @@
 .DS_Store
 /pb_data_backup_*
 /servidor.log
+/pb_data_staging/
+/servidor-staging.log

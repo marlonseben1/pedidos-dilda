@@ -46,7 +46,7 @@ func (a *App) home(e *core.RequestEvent) error {
 
 func (a *App) definirEu(e *core.RequestEvent) error {
 	if id := e.Request.FormValue("pessoa"); id != "" {
-		definirCookiePessoa(e, id)
+		a.definirCookiePessoa(e, id)
 	}
 	destino := "/"
 	if ref, err := url.Parse(e.Request.Referer()); err == nil && strings.HasPrefix(ref.Path, "/") {

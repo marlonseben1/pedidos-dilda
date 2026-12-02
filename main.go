@@ -26,6 +26,8 @@ func main() {
 		CodigoAcesso: os.Getenv("ACESSO_CODIGO"),
 		CidadePix:    env("PIX_CIDADE", "BRASIL"),
 		Fuso:         fuso,
+		Ambiente:     env("APP_AMBIENTE", "producao"),
+		OutraPorta:   os.Getenv("OUTRO_AMBIENTE_PORTA"),
 	})
 	if err := a.Start(); err != nil {
 		log.Fatal(err)

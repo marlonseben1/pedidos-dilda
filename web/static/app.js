@@ -78,12 +78,13 @@ function atualizarTimers() {
 setInterval(atualizarTimers, 1000);
 document.addEventListener("DOMContentLoaded", atualizarTimers);
 
-// Fecha o painel de notificações ao clicar fora dele ou apertar Esc.
+// Menus da barra do topo (sino, configurações): fecha ao clicar fora, com Esc,
+// e só um aberto por vez.
 document.addEventListener("click", (ev) => {
-  const n = document.getElementById("notif");
-  if (n && n.open && !n.contains(ev.target)) n.open = false;
+  document.querySelectorAll("details.menu-topo[open]").forEach((d) => {
+    if (!d.contains(ev.target)) d.open = false;
+  });
 });
 document.addEventListener("keydown", (ev) => {
-  const n = document.getElementById("notif");
-  if (ev.key === "Escape" && n && n.open) n.open = false;
+  if (ev.key === "Escape") document.querySelectorAll("details.menu-topo[open]").forEach((d) => (d.open = false));
 });

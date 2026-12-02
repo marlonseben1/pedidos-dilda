@@ -14,7 +14,6 @@ import (
 // ---------- acesso por código compartilhado ----------
 
 const cookieAcesso = "dilda_acesso"
-const cookiePessoa = "dilda_pessoa"
 const umAno = 365 * 24 * 3600
 
 func (a *App) tokenAcesso() string {

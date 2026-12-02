@@ -448,3 +448,47 @@ td a { text-transform: capitalize; }
 .abas .n { font-size: .75rem; min-width: 1.4rem; padding: .05rem .4rem; border-radius: 99px; background: var(--borda); color: var(--sub); text-align: center; }
 .abas a.ativo .n { background: var(--acento-suave); color: var(--acento); }
 .abas-dica { margin: -.4rem 0 1rem; font-size: .88rem; }
+
+/* ---------- ambiente de testes ---------- */
+.faixa-teste {
+  position: sticky; top: 0; z-index: 40; text-align: center; font-weight: 700; font-size: .85rem; letter-spacing: .02em;
+  padding: .45rem 1rem; color: #713f12;
+  background: #fef3c7; border-bottom: 1px solid #fde68a;
+}
+.faixa-teste a { color: #713f12; }
+body.staging .topo { top: 2rem; }
+.selo-teste { font-size: .68rem; font-weight: 800; letter-spacing: .06em; padding: .1rem .45rem; border-radius: 5px; background: #facc15; color: #422006; vertical-align: middle; }
+
+/* menu de configurações (mesma base visual do sino) */
+.config { position: relative; }
+.notif { margin-left: auto; }
+.config summary {
+  list-style: none; cursor: pointer; width: var(--h-campo); height: var(--h-campo); border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; color: var(--sub);
+}
+.config summary::-webkit-details-marker { display: none; }
+.config summary:hover, .config[open] summary { background: var(--acento-suave); color: var(--acento); }
+.config .menu-painel {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: min(300px, calc(100vw - 2rem));
+  background: var(--card); border: 1px solid var(--borda); border-radius: var(--raio);
+  box-shadow: 0 12px 32px rgb(0 0 0 / .15); padding: .4rem 0 .9rem;
+}
+.config-sec { padding: .8rem 1rem 0; display: grid; gap: .5rem; }
+.config-rot { font-size: .75rem; font-weight: 700; color: var(--sub); text-transform: uppercase; letter-spacing: .05em; }
+.amb-opcoes { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.amb-op {
+  display: grid; gap: .1rem; padding: .6rem .7rem; border-radius: 10px; border: 1px solid var(--borda);
+  text-decoration: none; color: var(--txt); background: var(--bg);
+}
+.amb-op small { color: var(--sub); font-size: .75rem; }
+a.amb-op:hover { border-color: var(--acento); }
+.amb-op.atual { border: 2px solid var(--acento); background: var(--acento-suave); }
+.amb-op.atual.teste { border-color: #eab308; background: #fef9c3; color: #422006; }
+.amb-op.atual.teste small { color: #713f12; }
+a.amb-op.teste:hover { border-color: #eab308; }
+.amb-op.desab { opacity: .55; }
+@media (max-width: 600px) {
+  .config { order: 2; }
+  .config .menu-painel { position: fixed; left: 1rem; right: 1rem; top: 3.6rem; width: auto; }
+  body.staging .config .menu-painel, body.staging .notif-painel { top: 5.6rem; }
+}

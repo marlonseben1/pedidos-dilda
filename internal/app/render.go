@@ -59,24 +59,31 @@ type Pagina struct {
 	Erro    string
 	Dados   any
 	Notif   int // pendências do usuário atual (contador do sino)
+	Amb     Ambiente
 }
 
 func (a *App) atual(e *core.RequestEvent, pessoas []Pessoa) *Pessoa {
-	c, err := e.Request.Cookie(cookiePessoa)
-	if err != nil {
-		return nil
-	}
+	id := a.atualId(e)
 	for _, p := range pessoas {
-		if p.Id == c.Value {
+		if p.Id == id {
 			return &p
 		}
 	}
 	return nil
 }
 
+// atualId: quem está usando este navegador. No staging, se ainda não houver
+// cookie próprio, reaproveita o da produção (as pessoas foram copiadas de lá).
 func (a *App) atualId(e *core.RequestEvent) string {
-	if c, err := e.Request.Cookie(cookiePessoa); err == nil {
+	if c, err := e.Request.Cookie(a.cookiePessoa()); err == nil && c.Value != "" {
 		return c.Value
+	}
+	if a.staging() {
+		if c, err := e.Request.Cookie("dilda_pessoa"); err == nil && c.Value != "" {
+			if _, err := a.pb.FindRecordById("pessoas", c.Value); err == nil {
+				return c.Value
+			}
+		}
 	}
 	return ""
 }
@@ -87,6 +94,7 @@ func (a *App) render(e *core.RequestEvent, pagina, titulo, nav string, dados any
 	pg := Pagina{
 		Titulo: titulo, Nav: nav, Pessoas: pessoas, Atual: a.atual(e, pessoas),
 		Msg: q.Get("msg"), Erro: q.Get("erro"), Dados: dados,
+		Amb: a.ambienteView(e),
 	}
 	if pg.Atual != nil && nav != "" {
 		pg.Notif = a.pendencias(pg.Atual.Id).Qtd()

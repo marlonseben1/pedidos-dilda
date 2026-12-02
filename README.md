@@ -20,17 +20,34 @@ Não tem login: cada um escolhe quem é no topo da página (fica salvo no navega
 ## Rodar no notebook (mesma rede)
 
 ```bash
-./rodar.sh                       # código de acesso: dilda
-ACESSO_CODIGO=segredo ./rodar.sh # outro código
+./rodar.sh                       # produção (8090) + staging (8091); Ctrl+C desliga os dois
+ACESSO_CODIGO=segredo ./rodar.sh # outro código de acesso
 ```
+
+## Ambiente de testes (staging)
+
+Uma segunda instância do mesmo app (porta 8091, banco em `pb_data_staging/`), para testar sem mexer nos pedidos reais. Sobe junto com o `./rodar.sh`.
+
+Para zerar o ambiente de testes e copiar catálogo + pessoas da produção de novo:
+
+```bash
+./rodar.sh --resetar-testes
+```
+
+- Na primeira vez copia catálogo e pessoas da produção (sem pedidos).
+- Faixa amarela "AMBIENTE DE TESTES" em todas as páginas e `[TESTE]` no título da aba.
+- O ícone ⚙️ na barra do topo troca entre Produção e Testes (mesmo endereço, outra porta).
+- Quem você é fica salvo por ambiente: trocar de pessoa no staging não muda a produção.
 
 ## Variáveis
 
-| Variável        | Padrão              | Para quê                                          |
-| --------------- | ------------------- | ------------------------------------------------- |
-| `ACESSO_CODIGO` | vazio (sem trava)   | código que o pessoal digita uma vez por navegador |
-| `PIX_CIDADE`    | `BRASIL`            | cidade que vai no Pix copia e cola                |
-| `APP_FUSO`      | `America/Sao_Paulo` | fuso para a data de "hoje"                        |
+| Variável               | Padrão              | Para quê                                          |
+| ---------------------- | ------------------- | ------------------------------------------------- |
+| `ACESSO_CODIGO`        | vazio (sem trava)   | código que o pessoal digita uma vez por navegador |
+| `PIX_CIDADE`           | `BRASIL`            | cidade que vai no Pix copia e cola                |
+| `APP_FUSO`             | `America/Sao_Paulo` | fuso para a data de "hoje"                        |
+| `APP_AMBIENTE`         | `producao`          | `producao` ou `staging`                           |
+| `OUTRO_AMBIENTE_PORTA` | (vazio)             | porta da outra instância, para o menu ⚙️          |
 
 ## Painel admin
 
