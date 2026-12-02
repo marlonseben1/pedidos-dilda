@@ -1,13 +1,17 @@
-package main
+package app
 
 import (
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/pocketbase/pocketbase/tools/types"
+
+	"pedidos-dilda/internal/formato"
+	"pedidos-dilda/internal/pix"
 )
 
 type Pessoa struct {
@@ -63,7 +67,7 @@ type Categoria struct {
 
 var ordemCategorias = map[string]int{"Bebidas": 1, "Salgados": 2, "Doces": 3}
 
-func (h *app) pessoas() []Pessoa {
+func (h *App) pessoas() []Pessoa {
 	recs, _ := h.pb.FindAllRecords("pessoas")
 	out := make([]Pessoa, 0, len(recs))
 	for _, r := range recs {
@@ -74,13 +78,13 @@ func (h *app) pessoas() []Pessoa {
 }
 
 // ChavePix é a chave no formato que o banco aceita (usada no QR e no "copiar").
-func (p Pessoa) ChavePix() string { return chaveParaPix(p.PixTipo, p.PixChave) }
+func (p Pessoa) ChavePix() string { return pix.Chave(p.PixTipo, p.PixChave) }
 
 func pessoaDe(r *core.Record) Pessoa {
 	return Pessoa{Id: r.Id, Nome: r.GetString("nome"), PixTipo: r.GetString("pix_tipo"), PixChave: r.GetString("pix_chave")}
 }
 
-func (h *app) catalogo(incluirInativos bool) []Produto {
+func (h *App) catalogo(incluirInativos bool) []Produto {
 	prodRecs, _ := h.pb.FindAllRecords("produtos")
 	varRecs, _ := h.pb.FindAllRecords("variacoes")
 
@@ -104,11 +108,11 @@ func (h *app) catalogo(incluirInativos bool) []Produto {
 func produtoDe(r *core.Record, vars []*core.Record) Produto {
 	p := Produto{
 		Id: r.Id, Nome: r.GetString("nome"), Categoria: r.GetString("categoria"),
-		PrecoC: centavos(r.GetFloat("preco")), Ativo: r.GetBool("ativo"), EmFalta: r.GetBool("em_falta"),
+		PrecoC: formato.Centavos(r.GetFloat("preco")), Ativo: r.GetBool("ativo"), EmFalta: r.GetBool("em_falta"),
 	}
 	sort.Slice(vars, func(i, j int) bool { return vars[i].GetString("created") < vars[j].GetString("created") })
 	for _, v := range vars {
-		pc := centavos(v.GetFloat("preco"))
+		pc := formato.Centavos(v.GetFloat("preco"))
 		vv := Variacao{Id: v.Id, Nome: v.GetString("nome"), PrecoC: p.PrecoC, Ativo: v.GetBool("ativo"), EmFalta: v.GetBool("em_falta")}
 		if pc > 0 {
 			vv.PrecoC, vv.PrecoProprio = pc, true
@@ -118,7 +122,7 @@ func produtoDe(r *core.Record, vars []*core.Record) Produto {
 	return p
 }
 
-func (h *app) produto(id string) (Produto, error) {
+func (h *App) produto(id string) (Produto, error) {
 	r, err := h.pb.FindRecordById("produtos", id)
 	if err != nil {
 		return Produto{}, err
@@ -159,7 +163,7 @@ func agruparCategorias(prods []Produto) []Categoria {
 	return cats
 }
 
-func (h *app) categoriasExistentes() []string {
+func (h *App) categoriasExistentes() []string {
 	var nomes []string
 	_ = h.pb.DB().NewQuery("SELECT DISTINCT categoria FROM produtos WHERE categoria != '' ORDER BY categoria").Column(&nomes)
 	return nomes
@@ -225,7 +229,7 @@ func (p PedidoView) ParaTemItens() bool {
 	return false
 }
 
-func (h *app) pedidoView(id, atualId, paraId string) (*PedidoView, error) {
+func (h *App) pedidoView(id, atualId, paraId string) (*PedidoView, error) {
 	rec, err := h.pb.FindRecordById("pedidos", id)
 	if err != nil {
 		return nil, err
@@ -263,7 +267,7 @@ func (h *app) pedidoView(id, atualId, paraId string) (*PedidoView, error) {
 			grupoIdx[pid] = gi
 			pv.Grupos = append(pv.Grupos, Grupo{Pessoa: porId[pid], Pago: pagos[pid]})
 		}
-		iv := ItemView{Id: it.Id, Desc: it.GetString("descricao"), Qtd: it.GetInt("qtd"), PrecoUnitC: centavos(it.GetFloat("preco_unit"))}
+		iv := ItemView{Id: it.Id, Desc: it.GetString("descricao"), Qtd: it.GetInt("qtd"), PrecoUnitC: formato.Centavos(it.GetFloat("preco_unit"))}
 		iv.TotalC = iv.Qtd * iv.PrecoUnitC
 		pv.Grupos[gi].Itens = append(pv.Grupos[gi].Itens, iv)
 		pv.Grupos[gi].TotalC += iv.TotalC
@@ -302,13 +306,13 @@ func (h *app) pedidoView(id, atualId, paraId string) (*PedidoView, error) {
 			pv.PessoasPendentes++
 		}
 		if pv.Pagador.PixChave != "" && g.TotalC > 0 {
-			g.PixPayload = pixPayload(pv.Pagador.ChavePix(), pv.Pagador.Nome, h.cidadePix, g.TotalC)
+			g.PixPayload = pix.Payload(pv.Pagador.ChavePix(), pv.Pagador.Nome, h.cidadePix, g.TotalC)
 		}
 	}
 
 	var linhas []string
 	for _, r := range pv.Resumo {
-		linhas = append(linhas, itoa(r.Qtd)+" "+r.Desc)
+		linhas = append(linhas, strconv.Itoa(r.Qtd)+" "+r.Desc)
 	}
 	pv.ResumoTexto = strings.Join(linhas, "\n")
 	return pv, nil
@@ -328,13 +332,13 @@ type PedidoLinha struct {
 	Timer   *Timer  `db:"-"`
 }
 
-func (l PedidoLinha) TotalC() int { return centavos(l.Total) }
+func (l PedidoLinha) TotalC() int { return formato.Centavos(l.Total) }
 func (l PedidoLinha) Dia() time.Time {
-	t, _ := time.Parse("2006-01-02", firstN(l.Data, 10))
+	t, _ := time.Parse("2006-01-02", formato.Prefixo(l.Data, 10))
 	return t
 }
 
-func (h *app) listarPedidos(where string, limite int) []PedidoLinha {
+func (h *App) listarPedidos(where string, limite int) []PedidoLinha {
 	var rows []PedidoLinha
 	q := `SELECT p.id, p.nome, p.data, p.fecha_em, p.status, p.obs, COALESCE(pa.nome,'') AS pagador,
 		COALESCE(SUM(i.qtd * i.preco_unit),0) AS total,
@@ -360,7 +364,7 @@ type EmFalta struct {
 	Variacao string
 }
 
-func (h *app) emFalta() []EmFalta {
+func (h *App) emFalta() []EmFalta {
 	var out []EmFalta
 	for _, p := range h.catalogo(false) {
 		if p.EmFalta {

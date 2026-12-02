@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"bytes"
@@ -10,6 +10,8 @@ import (
 
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
+
+	"pedidos-dilda/internal/formato"
 )
 
 type LinhaRanking struct {
@@ -18,7 +20,7 @@ type LinhaRanking struct {
 	Valor float64 `db:"valor"`
 }
 
-func (l LinhaRanking) ValorC() int { return centavos(l.Valor) }
+func (l LinhaRanking) ValorC() int { return formato.Centavos(l.Valor) }
 
 type LinhaSemana struct {
 	Semana  string  `db:"semana"`
@@ -27,7 +29,7 @@ type LinhaSemana struct {
 	Itens   int     `db:"itens"`
 }
 
-func (l LinhaSemana) ValorC() int { return centavos(l.Valor) }
+func (l LinhaSemana) ValorC() int { return formato.Centavos(l.Valor) }
 func (l LinhaSemana) Inicio() time.Time {
 	t, _ := time.Parse("2006-01-02", l.Semana)
 	return t
@@ -40,7 +42,7 @@ var periodos = []struct {
 }{{28, "4 semanas"}, {91, "3 meses"}, {365, "1 ano"}, {0, "Tudo"}}
 
 // periodo devolve a condição SQL (sobre p.data) e os parâmetros.
-func (a *app) periodo(e *core.RequestEvent) (int, string, dbx.Params) {
+func (a *App) periodo(e *core.RequestEvent) (int, string, dbx.Params) {
 	dias := 91
 	if d, err := strconv.Atoi(e.Request.URL.Query().Get("dias")); err == nil && d >= 0 {
 		dias = d
@@ -52,7 +54,7 @@ func (a *app) periodo(e *core.RequestEvent) (int, string, dbx.Params) {
 	return dias, "substr(p.data,1,10) >= {:desde}", dbx.Params{"desde": desde}
 }
 
-func (a *app) estatisticas(e *core.RequestEvent) error {
+func (a *App) estatisticas(e *core.RequestEvent) error {
 	dias, onde, params := a.periodo(e)
 	db := a.pb.DB()
 
@@ -123,7 +125,7 @@ type linhaCSV struct {
 	Pago      int     `db:"pago"`
 }
 
-func (a *app) escreverCSV(e *core.RequestEvent, nomeArquivo, onde string, params dbx.Params) error {
+func (a *App) escreverCSV(e *core.RequestEvent, nomeArquivo, onde string, params dbx.Params) error {
 	var linhas []linhaCSV
 	err := a.pb.DB().NewQuery(`SELECT substr(p.data,1,10) AS data, p.nome AS pedido, p.id AS pedido_id,
 		COALESCE(pe.nome,'') AS pessoa, COALESCE(pr.nome,'') AS produto, i.descricao,
@@ -144,13 +146,13 @@ func (a *app) escreverCSV(e *core.RequestEvent, nomeArquivo, onde string, params
 	w.Comma = ';'
 	_ = w.Write([]string{"data", "pedido", "pedido_id", "pessoa", "produto", "item", "qtd", "preco_unit", "total", "pagador", "pago"})
 	for _, l := range linhas {
-		pc := centavos(l.Preco)
+		pc := formato.Centavos(l.Preco)
 		pago := "não"
 		if l.Pago > 0 || l.Pessoa == l.Pagador {
 			pago = "sim"
 		}
 		_ = w.Write([]string{l.Data, l.Pedido, l.PedidoId, l.Pessoa, l.Produto, l.Descricao, strconv.Itoa(l.Qtd),
-			decimal(pc), decimal(pc * l.Qtd), l.Pagador, pago})
+			formato.Decimal(pc), formato.Decimal(pc * l.Qtd), l.Pagador, pago})
 	}
 	w.Flush()
 
@@ -158,17 +160,17 @@ func (a *app) escreverCSV(e *core.RequestEvent, nomeArquivo, onde string, params
 	return e.Blob(http.StatusOK, "text/csv; charset=utf-8", buf.Bytes())
 }
 
-func (a *app) csvPedido(e *core.RequestEvent) error {
+func (a *App) csvPedido(e *core.RequestEvent) error {
 	rec, err := a.pb.FindRecordById("pedidos", e.Request.PathValue("id"))
 	if err != nil {
 		return e.NotFoundError("", nil)
 	}
-	slug := strings.ToLower(strings.ReplaceAll(semAcento(rec.GetString("nome")), " ", "-"))
+	slug := strings.ToLower(strings.ReplaceAll(formato.SemAcento(rec.GetString("nome")), " ", "-"))
 	nome := rec.GetDateTime("data").Time().Format("2006-01-02") + "-" + slug + ".csv"
 	return a.escreverCSV(e, nome, "p.id = {:id}", dbx.Params{"id": rec.Id})
 }
 
-func (a *app) exportarCSV(e *core.RequestEvent) error {
+func (a *App) exportarCSV(e *core.RequestEvent) error {
 	_, onde, params := a.periodo(e)
 	return a.escreverCSV(e, "pedidos-dilda-"+a.hoje().Format("2006-01-02")+".csv", onde, params)
 }

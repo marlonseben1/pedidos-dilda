@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"log"
@@ -11,7 +11,7 @@ import (
 // fecharVencidos fecha os pedidos abertos cujo horário de fechamento já passou.
 // Roda a cada minuto (cron) e também antes de qualquer alteração no pedido,
 // para ninguém conseguir adicionar item depois da hora.
-func (a *app) fecharVencidos() {
+func (a *App) fecharVencidos() {
 	agora := types.NowDateTime().String()
 	recs, err := a.pb.FindRecordsByFilter("pedidos",
 		"status = 'aberto' && fecha_em != '' && fecha_em <= {:agora}", "", 0, 0, dbx.Params{"agora": agora})
@@ -27,7 +27,7 @@ func (a *app) fecharVencidos() {
 }
 
 // horarioFechamento junta o dia do pedido com "HH:MM" no fuso local.
-func (a *app) horarioFechamento(dia time.Time, hhmm string) (time.Time, bool) {
+func (a *App) horarioFechamento(dia time.Time, hhmm string) (time.Time, bool) {
 	h, err := time.Parse("15:04", hhmm)
 	if err != nil {
 		return time.Time{}, false
@@ -36,7 +36,7 @@ func (a *app) horarioFechamento(dia time.Time, hhmm string) (time.Time, bool) {
 }
 
 // horaPadrao: agora + 30 min, arredondado para os próximos 5 min.
-func (a *app) horaPadrao() string {
+func (a *App) horaPadrao() string {
 	t := time.Now().In(a.fuso).Add(30 * time.Minute)
 	t = t.Add(time.Duration((5-t.Minute()%5)%5) * time.Minute)
 	return t.Format("15:04")
@@ -48,7 +48,7 @@ type Timer struct {
 	Hora string // "11:30" no fuso local
 }
 
-func (a *app) timer(t time.Time) *Timer {
+func (a *App) timer(t time.Time) *Timer {
 	if t.IsZero() {
 		return nil
 	}

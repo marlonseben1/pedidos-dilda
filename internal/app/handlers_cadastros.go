@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"net/http"
@@ -7,21 +7,23 @@ import (
 
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
+
+	"pedidos-dilda/internal/formato"
 )
 
 // ---------- produtos ----------
 
-func (a *app) listarProdutos(e *core.RequestEvent) error {
+func (a *App) listarProdutos(e *core.RequestEvent) error {
 	return a.render(e, "produtos.html", "Produtos", "produtos", map[string]any{
 		"Categorias":      agruparCategorias(a.catalogo(true)),
 		"CategoriasNomes": a.categoriasExistentes(),
 	})
 }
 
-func (a *app) criarProduto(e *core.RequestEvent) error {
+func (a *App) criarProduto(e *core.RequestEvent) error {
 	f := e.Request.FormValue
 	nome := strings.TrimSpace(f("nome"))
-	preco, err := parsePreco(f("preco"))
+	preco, err := formato.ParsePreco(f("preco"))
 	if err != nil {
 		return erro(e, "/produtos", err.Error())
 	}
@@ -66,7 +68,7 @@ func (a *app) criarProduto(e *core.RequestEvent) error {
 	return ok(e, "/produtos", nome+" cadastrado.")
 }
 
-func (a *app) editarProdutoForm(e *core.RequestEvent) error {
+func (a *App) editarProdutoForm(e *core.RequestEvent) error {
 	p, err := a.produto(e.Request.PathValue("id"))
 	if err != nil {
 		return e.NotFoundError("Produto não encontrado", nil)
@@ -76,7 +78,7 @@ func (a *app) editarProdutoForm(e *core.RequestEvent) error {
 	})
 }
 
-func (a *app) salvarProduto(e *core.RequestEvent) error {
+func (a *App) salvarProduto(e *core.RequestEvent) error {
 	id := e.Request.PathValue("id")
 	destino := "/produtos/" + id
 	r, err := a.pb.FindRecordById("produtos", id)
@@ -84,7 +86,7 @@ func (a *app) salvarProduto(e *core.RequestEvent) error {
 		return e.NotFoundError("", nil)
 	}
 	f := e.Request.FormValue
-	preco, err := parsePreco(f("preco"))
+	preco, err := formato.ParsePreco(f("preco"))
 	if err != nil {
 		return erro(e, destino, err.Error())
 	}
@@ -99,7 +101,7 @@ func (a *app) salvarProduto(e *core.RequestEvent) error {
 	return ok(e, destino, "Produto salvo.")
 }
 
-func (a *app) alternarFaltaProduto(e *core.RequestEvent) error {
+func (a *App) alternarFaltaProduto(e *core.RequestEvent) error {
 	r, err := a.pb.FindRecordById("produtos", e.Request.PathValue("id"))
 	if err != nil {
 		return erroHtmx(e, "Produto não encontrado.")
@@ -111,7 +113,7 @@ func (a *app) alternarFaltaProduto(e *core.RequestEvent) error {
 	return a.renderCard(e, r.Id)
 }
 
-func (a *app) renderCard(e *core.RequestEvent, produtoId string) error {
+func (a *App) renderCard(e *core.RequestEvent, produtoId string) error {
 	p, err := a.produto(produtoId)
 	if err != nil {
 		return erroHtmx(e, "Produto não encontrado.")
@@ -119,7 +121,7 @@ func (a *app) renderCard(e *core.RequestEvent, produtoId string) error {
 	return a.partial(e, "produto-card", p)
 }
 
-func (a *app) excluirProduto(e *core.RequestEvent) error {
+func (a *App) excluirProduto(e *core.RequestEvent) error {
 	id := e.Request.PathValue("id")
 	r, err := a.pb.FindRecordById("produtos", id)
 	if err != nil {
@@ -134,20 +136,20 @@ func (a *app) excluirProduto(e *core.RequestEvent) error {
 	return ok(e, "/produtos", "Produto excluído.")
 }
 
-func usado(a *app, campo, id string) bool {
+func usado(a *App, campo, id string) bool {
 	var n int
 	_ = a.pb.DB().Select("count(*)").From("itens").Where(dbx.HashExp{campo: id}).Row(&n)
 	return n > 0
 }
 
-func (a *app) criarVariacao(e *core.RequestEvent) error {
+func (a *App) criarVariacao(e *core.RequestEvent) error {
 	id := e.Request.PathValue("id")
 	destino := "/produtos/" + id
 	if _, err := a.pb.FindRecordById("produtos", id); err != nil {
 		return e.NotFoundError("", nil)
 	}
 	nome := strings.TrimSpace(e.Request.FormValue("nome"))
-	preco, err := parsePreco(e.Request.FormValue("preco"))
+	preco, err := formato.ParsePreco(e.Request.FormValue("preco"))
 	if err != nil {
 		return erro(e, destino, err.Error())
 	}
@@ -166,14 +168,14 @@ func (a *app) criarVariacao(e *core.RequestEvent) error {
 	return ok(e, destino, nome+" adicionado.")
 }
 
-func (a *app) salvarVariacao(e *core.RequestEvent) error {
+func (a *App) salvarVariacao(e *core.RequestEvent) error {
 	v, err := a.pb.FindRecordById("variacoes", e.Request.PathValue("id"))
 	if err != nil {
 		return e.NotFoundError("", nil)
 	}
 	destino := "/produtos/" + v.GetString("produto")
 	f := e.Request.FormValue
-	preco, err := parsePreco(f("preco"))
+	preco, err := formato.ParsePreco(f("preco"))
 	if err != nil {
 		return erro(e, destino, err.Error())
 	}
@@ -187,7 +189,7 @@ func (a *app) salvarVariacao(e *core.RequestEvent) error {
 	return ok(e, destino, "Salvo.")
 }
 
-func (a *app) alternarFaltaVariacao(e *core.RequestEvent) error {
+func (a *App) alternarFaltaVariacao(e *core.RequestEvent) error {
 	v, err := a.pb.FindRecordById("variacoes", e.Request.PathValue("id"))
 	if err != nil {
 		return erroHtmx(e, "Não encontrado.")
@@ -199,7 +201,7 @@ func (a *app) alternarFaltaVariacao(e *core.RequestEvent) error {
 	return a.renderCard(e, v.GetString("produto"))
 }
 
-func (a *app) excluirVariacao(e *core.RequestEvent) error {
+func (a *App) excluirVariacao(e *core.RequestEvent) error {
 	v, err := a.pb.FindRecordById("variacoes", e.Request.PathValue("id"))
 	if err != nil {
 		return e.NotFoundError("", nil)
@@ -216,17 +218,17 @@ func (a *app) excluirVariacao(e *core.RequestEvent) error {
 
 // ---------- pessoas ----------
 
-func (a *app) listarPessoas(e *core.RequestEvent) error {
+func (a *App) listarPessoas(e *core.RequestEvent) error {
 	return a.render(e, "pessoas.html", "Pessoas", "pessoas", nil)
 }
 
-func (a *app) preencherPessoa(r *core.Record, e *core.RequestEvent) {
+func (a *App) preencherPessoa(r *core.Record, e *core.RequestEvent) {
 	r.Set("nome", strings.TrimSpace(e.Request.FormValue("nome")))
 	r.Set("pix_tipo", e.Request.FormValue("pix_tipo"))
 	r.Set("pix_chave", strings.TrimSpace(e.Request.FormValue("pix_chave")))
 }
 
-func (a *app) criarPessoa(e *core.RequestEvent) error {
+func (a *App) criarPessoa(e *core.RequestEvent) error {
 	col, _ := a.pb.FindCollectionByNameOrId("pessoas")
 	r := core.NewRecord(col)
 	a.preencherPessoa(r, e)
@@ -236,7 +238,7 @@ func (a *app) criarPessoa(e *core.RequestEvent) error {
 	return ok(e, "/pessoas", r.GetString("nome")+" cadastrado(a).")
 }
 
-func (a *app) salvarPessoa(e *core.RequestEvent) error {
+func (a *App) salvarPessoa(e *core.RequestEvent) error {
 	r, err := a.pb.FindRecordById("pessoas", e.Request.PathValue("id"))
 	if err != nil {
 		return e.NotFoundError("", nil)
@@ -250,11 +252,11 @@ func (a *app) salvarPessoa(e *core.RequestEvent) error {
 
 // ---------- onboarding: primeira vez neste navegador ----------
 
-func (a *app) bemVindoForm(e *core.RequestEvent) error {
+func (a *App) bemVindoForm(e *core.RequestEvent) error {
 	return a.render(e, "bem-vindo.html", "Bem-vindo", "", map[string]any{"Volta": voltaSegura(e.Request.URL.Query().Get("volta"))})
 }
 
-func (a *app) bemVindo(e *core.RequestEvent) error {
+func (a *App) bemVindo(e *core.RequestEvent) error {
 	f := e.Request.FormValue
 	volta := voltaSegura(f("volta"))
 	id := f("pessoa")

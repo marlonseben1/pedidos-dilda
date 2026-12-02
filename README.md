@@ -48,11 +48,22 @@ ou usar _Settings → Backups_ no painel admin.
 ## Estrutura
 
 ```
-main.go               rotas e código de acesso
-dados.go              leitura do catálogo, pedidos e "em falta"
-handlers_*.go         pedidos, cadastros, estatísticas/CSV
-pix.go                geração do BR Code (Pix copia e cola)
-migrations/           coleções + catálogo inicial
-templates/            páginas e fragmentos htmx
-static/               css, js, htmx
+main.go                      lê as variáveis de ambiente e sobe o app
+internal/
+  app/                       rotas, handlers e telas (sobre o PocketBase)
+    app.go                   Config, New() e tabela de rotas
+    acesso.go                código de acesso + identificação da pessoa
+    dados.go                 leitura do catálogo, pedidos e "em falta"
+    handlers_pedidos.go      pedido, carrinho, pagamento, QR
+    handlers_cadastros.go    produtos, sabores, pessoas, onboarding
+    handlers_stats.go        estatísticas e CSV
+    temporizador.go          fechamento automático no horário
+    codigo.go                código curto do pedido (#K7Q2XB)
+    render.go                templates, mensagens e respostas htmx
+  pix/                       BR Code (Pix copia e cola) e formato da chave
+  formato/                   R$, datas, preço, texto sem acento
+migrations/                  coleções + catálogo inicial
+web/                         templates/ e static/, embutidos no binário
 ```
+
+Testes: `go test ./...`

@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"net/http"
@@ -10,14 +10,16 @@ import (
 	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
 	"github.com/skip2/go-qrcode"
+
+	"pedidos-dilda/internal/formato"
 )
 
-func (a *app) hoje() time.Time {
+func (a *App) hoje() time.Time {
 	agora := time.Now().In(a.fuso)
 	return time.Date(agora.Year(), agora.Month(), agora.Day(), 0, 0, 0, 0, time.UTC)
 }
 
-func (a *app) home(e *core.RequestEvent) error {
+func (a *App) home(e *core.RequestEvent) error {
 	a.fecharVencidos()
 	return a.render(e, "home.html", "Pedidos", "pedidos", map[string]any{
 		"HoraPadrao": a.horaPadrao(),
@@ -27,7 +29,7 @@ func (a *app) home(e *core.RequestEvent) error {
 	})
 }
 
-func (a *app) definirEu(e *core.RequestEvent) error {
+func (a *App) definirEu(e *core.RequestEvent) error {
 	if id := e.Request.FormValue("pessoa"); id != "" {
 		definirCookiePessoa(e, id)
 	}
@@ -38,7 +40,7 @@ func (a *app) definirEu(e *core.RequestEvent) error {
 	return e.Redirect(http.StatusSeeOther, destino)
 }
 
-func (a *app) criarPedido(e *core.RequestEvent) error {
+func (a *App) criarPedido(e *core.RequestEvent) error {
 	col, err := a.pb.FindCollectionByNameOrId("pedidos")
 	if err != nil {
 		return err
@@ -96,14 +98,14 @@ type CorpoView struct {
 }
 
 // para: por quem os itens estão sendo pedidos (padrão: quem está usando).
-func (a *app) para(e *core.RequestEvent) string {
+func (a *App) para(e *core.RequestEvent) string {
 	if p := e.Request.FormValue("para"); p != "" {
 		return p
 	}
 	return a.atualId(e)
 }
 
-func (a *app) corpoView(pedidoId string, e *core.RequestEvent) (*CorpoView, error) {
+func (a *App) corpoView(pedidoId string, e *core.RequestEvent) (*CorpoView, error) {
 	paraId := a.para(e)
 	pv, err := a.pedidoView(pedidoId, a.atualId(e), paraId)
 	if err != nil {
@@ -123,7 +125,7 @@ func (a *app) corpoView(pedidoId string, e *core.RequestEvent) (*CorpoView, erro
 	for _, it := range itens {
 		qtd[it.GetString("produto")+"|"+it.GetString("variacao")] += it.GetInt("qtd")
 		cv.ParaQtd += it.GetInt("qtd")
-		cv.ParaTotalC += it.GetInt("qtd") * centavos(it.GetFloat("preco_unit"))
+		cv.ParaTotalC += it.GetInt("qtd") * formato.Centavos(it.GetFloat("preco_unit"))
 	}
 
 	if !pv.Aberto() {
@@ -151,7 +153,7 @@ func (a *app) corpoView(pedidoId string, e *core.RequestEvent) (*CorpoView, erro
 	return cv, nil
 }
 
-func (a *app) verPedido(e *core.RequestEvent) error {
+func (a *App) verPedido(e *core.RequestEvent) error {
 	a.fecharVencidos()
 	cv, err := a.corpoView(e.Request.PathValue("id"), e)
 	if err != nil {
@@ -161,7 +163,7 @@ func (a *app) verPedido(e *core.RequestEvent) error {
 	return a.render(e, "pedido.html", titulo, "pedidos", cv)
 }
 
-func (a *app) renderCorpo(e *core.RequestEvent, pedidoId string) error {
+func (a *App) renderCorpo(e *core.RequestEvent, pedidoId string) error {
 	cv, err := a.corpoView(pedidoId, e)
 	if err != nil {
 		return e.NotFoundError("Pedido não encontrado", nil)
@@ -169,9 +171,9 @@ func (a *app) renderCorpo(e *core.RequestEvent, pedidoId string) error {
 	return a.partial(e, "pedido-corpo", cv)
 }
 
-func (a *app) corpo(e *core.RequestEvent) error { return a.renderCorpo(e, e.Request.PathValue("id")) }
+func (a *App) corpo(e *core.RequestEvent) error { return a.renderCorpo(e, e.Request.PathValue("id")) }
 
-func (a *app) pedidoAberto(id string) (*core.Record, string) {
+func (a *App) pedidoAberto(id string) (*core.Record, string) {
 	a.fecharVencidos()
 	rec, err := a.pb.FindRecordById("pedidos", id)
 	if err != nil {
@@ -184,7 +186,7 @@ func (a *app) pedidoAberto(id string) (*core.Record, string) {
 }
 
 // carrinho: + ou − de uma opção do cardápio para a pessoa "para".
-func (a *app) carrinho(e *core.RequestEvent) error {
+func (a *App) carrinho(e *core.RequestEvent) error {
 	pedidoId := e.Request.PathValue("id")
 	if _, msg := a.pedidoAberto(pedidoId); msg != "" {
 		return erroHtmx(e, msg)
@@ -266,7 +268,7 @@ func (a *app) carrinho(e *core.RequestEvent) error {
 	return a.renderCorpo(e, pedidoId)
 }
 
-func (a *app) alterarQtd(e *core.RequestEvent) error {
+func (a *App) alterarQtd(e *core.RequestEvent) error {
 	it, err := a.pb.FindRecordById("itens", e.Request.PathValue("id"))
 	if err != nil {
 		return erroHtmx(e, "Item não encontrado.")
@@ -289,7 +291,7 @@ func (a *app) alterarQtd(e *core.RequestEvent) error {
 	return a.renderCorpo(e, pedidoId)
 }
 
-func (a *app) definirPagador(e *core.RequestEvent) error {
+func (a *App) definirPagador(e *core.RequestEvent) error {
 	id := e.Request.PathValue("id")
 	rec, err := a.pb.FindRecordById("pedidos", id)
 	if err != nil {
@@ -302,7 +304,7 @@ func (a *app) definirPagador(e *core.RequestEvent) error {
 	return a.renderCorpo(e, id)
 }
 
-func (a *app) alternarPago(e *core.RequestEvent) error {
+func (a *App) alternarPago(e *core.RequestEvent) error {
 	id, pessoa := e.Request.PathValue("id"), e.Request.PathValue("pessoa")
 	rec, err := a.pb.FindRecordById("pedidos", id)
 	if err != nil {
@@ -332,7 +334,7 @@ func (a *app) alternarPago(e *core.RequestEvent) error {
 	return a.renderCorpo(e, id)
 }
 
-func (a *app) qrPix(e *core.RequestEvent) error {
+func (a *App) qrPix(e *core.RequestEvent) error {
 	pv, err := a.pedidoView(e.Request.PathValue("id"), "", "")
 	if err != nil {
 		return e.NotFoundError("", nil)
@@ -350,7 +352,7 @@ func (a *app) qrPix(e *core.RequestEvent) error {
 	return e.NotFoundError("", nil)
 }
 
-func (a *app) alternarStatus(e *core.RequestEvent) error {
+func (a *App) alternarStatus(e *core.RequestEvent) error {
 	id := e.Request.PathValue("id")
 	rec, err := a.pb.FindRecordById("pedidos", id)
 	if err != nil {
@@ -371,7 +373,7 @@ func (a *app) alternarStatus(e *core.RequestEvent) error {
 	return e.Redirect(http.StatusSeeOther, "/pedidos/"+id)
 }
 
-func (a *app) excluirPedido(e *core.RequestEvent) error {
+func (a *App) excluirPedido(e *core.RequestEvent) error {
 	rec, err := a.pb.FindRecordById("pedidos", e.Request.PathValue("id"))
 	if err != nil {
 		return e.NotFoundError("", nil)
@@ -385,6 +387,6 @@ func (a *app) excluirPedido(e *core.RequestEvent) error {
 	return ok(e, "/", "Pedido excluído.")
 }
 
-func (a *app) fragEmFalta(e *core.RequestEvent) error {
+func (a *App) fragEmFalta(e *core.RequestEvent) error {
 	return a.partial(e, "em-falta", a.emFalta())
 }

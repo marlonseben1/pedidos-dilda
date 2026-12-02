@@ -1,4 +1,4 @@
-package main
+package app
 
 import (
 	"bytes"
@@ -9,13 +9,16 @@ import (
 	"path"
 
 	"github.com/pocketbase/pocketbase/core"
+
+	"pedidos-dilda/internal/formato"
+	"pedidos-dilda/web"
 )
 
 var funcoes = template.FuncMap{
-	"brl":       brl,
-	"decimal":   decimal,
-	"dataBR":    dataBR,
-	"diaSemana": diaSemana,
+	"brl":       formato.BRL,
+	"decimal":   formato.Decimal,
+	"dataBR":    formato.DataBR,
+	"diaSemana": formato.DiaSemana,
 	"pct": func(v, max int) int {
 		if max <= 0 {
 			return 0
@@ -34,16 +37,16 @@ var funcoes = template.FuncMap{
 
 func carregarTemplates() map[string]*template.Template {
 	out := map[string]*template.Template{}
-	paginas, _ := fs.Glob(assets, "templates/*.html")
+	paginas, _ := fs.Glob(web.Assets, "templates/*.html")
 	for _, p := range paginas {
 		nome := path.Base(p)
 		if nome == "layout.html" {
 			continue
 		}
-		out[nome] = template.Must(template.New(nome).Funcs(funcoes).ParseFS(assets,
+		out[nome] = template.Must(template.New(nome).Funcs(funcoes).ParseFS(web.Assets,
 			"templates/layout.html", "templates/partials/*.html", p))
 	}
-	out["_partials"] = template.Must(template.New("_partials").Funcs(funcoes).ParseFS(assets, "templates/partials/*.html"))
+	out["_partials"] = template.Must(template.New("_partials").Funcs(funcoes).ParseFS(web.Assets, "templates/partials/*.html"))
 	return out
 }
 
@@ -57,7 +60,7 @@ type Pagina struct {
 	Dados   any
 }
 
-func (a *app) atual(e *core.RequestEvent, pessoas []Pessoa) *Pessoa {
+func (a *App) atual(e *core.RequestEvent, pessoas []Pessoa) *Pessoa {
 	c, err := e.Request.Cookie(cookiePessoa)
 	if err != nil {
 		return nil
@@ -70,14 +73,14 @@ func (a *app) atual(e *core.RequestEvent, pessoas []Pessoa) *Pessoa {
 	return nil
 }
 
-func (a *app) atualId(e *core.RequestEvent) string {
+func (a *App) atualId(e *core.RequestEvent) string {
 	if c, err := e.Request.Cookie(cookiePessoa); err == nil {
 		return c.Value
 	}
 	return ""
 }
 
-func (a *app) render(e *core.RequestEvent, pagina, titulo, nav string, dados any) error {
+func (a *App) render(e *core.RequestEvent, pagina, titulo, nav string, dados any) error {
 	pessoas := a.pessoas()
 	q := e.Request.URL.Query()
 	pg := Pagina{
@@ -91,7 +94,7 @@ func (a *app) render(e *core.RequestEvent, pagina, titulo, nav string, dados any
 	return e.HTML(http.StatusOK, buf.String())
 }
 
-func (a *app) partial(e *core.RequestEvent, nome string, dados any) error {
+func (a *App) partial(e *core.RequestEvent, nome string, dados any) error {
 	var buf bytes.Buffer
 	if err := a.paginas["_partials"].ExecuteTemplate(&buf, nome, dados); err != nil {
 		return err

@@ -1,19 +1,22 @@
-package main
+// Package pix monta o "Pix copia e cola" (BR Code estático) usado no QR Code.
+package pix
 
 import (
 	"fmt"
 	"strings"
+
+	"pedidos-dilda/internal/formato"
 )
 
-// chaveParaPix ajusta a chave (digitada livremente) ao formato que o QR Code exige.
+// Chave ajusta a chave (digitada livremente) ao formato que o QR Code exige.
 // Não altera o cadastro, só o que vai dentro do QR.
-func chaveParaPix(tipo, chave string) string {
+func Chave(tipo, chave string) string {
 	chave = strings.TrimSpace(chave)
 	switch tipo {
 	case "cpf", "cnpj":
-		return soDigitos(chave)
+		return formato.SoDigitos(chave)
 	case "telefone":
-		d := soDigitos(chave)
+		d := formato.SoDigitos(chave)
 		if d == "" {
 			return ""
 		}
@@ -29,13 +32,13 @@ func chaveParaPix(tipo, chave string) string {
 
 func tlv(id, valor string) string { return fmt.Sprintf("%s%02d%s", id, len(valor), valor) }
 
-// pixPayload gera o "Pix copia e cola" estático (BR Code) com o valor já preenchido.
-func pixPayload(chave, nome, cidade string, valorC int) string {
-	nome = strings.ToUpper(firstN(strings.TrimSpace(semAcento(nome)), 25))
+// Payload gera o "Pix copia e cola" estático (BR Code) com o valor já preenchido.
+func Payload(chave, nome, cidade string, valorC int) string {
+	nome = strings.ToUpper(formato.Prefixo(strings.TrimSpace(formato.SemAcento(nome)), 25))
 	if nome == "" {
 		nome = "PEDIDOS DILDA"
 	}
-	cidade = strings.ToUpper(firstN(strings.TrimSpace(semAcento(cidade)), 15))
+	cidade = strings.ToUpper(formato.Prefixo(strings.TrimSpace(formato.SemAcento(cidade)), 15))
 	if cidade == "" {
 		cidade = "BRASIL"
 	}
